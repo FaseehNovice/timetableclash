@@ -33,7 +33,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Main window and controller: course selection on the left, timetable and
@@ -160,10 +159,7 @@ public final class MainFrame extends JFrame {
                 }
                 try {
                     catalog = get();
-                    selected = catalog.courses().stream()
-                            .filter(Course::compulsory)
-                            .map(Course::id)
-                            .collect(Collectors.toCollection(LinkedHashSet::new));
+                    selected = new LinkedHashSet<>();   // nothing pre-selected
                     selectionPanel.setCatalog(catalog, selected);
                     freshHistory = true;
                     optimize();
