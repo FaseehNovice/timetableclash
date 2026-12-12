@@ -421,7 +421,7 @@ public final class TimetableGrid extends JComponent {
         String[] lines = {
                 title,
                 offering.teacherName(),
-                offering.roomName() + " · " + offering.sectionLabel()
+                offering.sectionLabel()
                         + " · " + UIUtils.timeRange(offering.startTime(), offering.endTime()),
                 clash ? "CLASH" : null
         };

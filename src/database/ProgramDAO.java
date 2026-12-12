@@ -32,7 +32,7 @@ public final class ProgramDAO {
 
     public Section findDefaultSection(long schemeId) throws SQLException {
         String sql = "SELECT s.section_id, s.semester_id, "
-                + "sem.semester_number, sem.scheme_id, s.student_capacity "
+                + "sem.semester_number, sem.scheme_id "
                 + "FROM sections s "
                 + "JOIN semesters sem ON sem.semester_id=s.semester_id "
                 + "JOIN academic_schemes acs ON acs.scheme_id=sem.scheme_id "
@@ -63,7 +63,6 @@ public final class ProgramDAO {
                 result.getLong("section_id"),
                 result.getLong("semester_id"),
                 result.getInt("semester_number"),
-                result.getLong("scheme_id"),
-                result.getInt("student_capacity"));
+                result.getLong("scheme_id"));
     }
 }

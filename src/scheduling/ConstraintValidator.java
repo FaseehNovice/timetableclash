@@ -132,16 +132,7 @@ public final class ConstraintValidator {
         if (minutes != offering.durationMinutes()) {
             return false;
         }
-        if (!roomTypeFits(offering.requiredRoomType(), offering.roomType())) {
-            return false;
-        }
         return offering.startTime().getMinute() % 30 == 0
                 && offering.endTime().getMinute() % 30 == 0;
-    }
-
-    /** A lecture may be held in a lab; a lab session needs a lab. */
-    public static boolean roomTypeFits(String required, String actual) {
-        return required.equalsIgnoreCase(actual)
-                || ("CLASSROOM".equalsIgnoreCase(required) && "LAB".equalsIgnoreCase(actual));
     }
 }

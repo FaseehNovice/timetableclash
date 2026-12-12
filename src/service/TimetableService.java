@@ -95,7 +95,7 @@ public final class TimetableService {
     }
 
     /**
-     * Sections often share a combined class (same teacher, room and time). Such a
+     * Sections often share a combined class (same teacher and time). Such a
      * bundle offers the student nothing new, so only the first one (the student's
      * own section, as the repository orders them) is kept.
      */
@@ -111,7 +111,7 @@ public final class TimetableService {
             String signature = bundle.get(0).courseId() + "|" + bundle.stream()
                     .map(o -> o.requirementId() + "," + o.dayOfWeek() + ","
                             + o.startTime() + "," + o.endTime() + ","
-                            + o.teacherId() + "," + o.roomId())
+                            + o.teacherId())
                     .sorted()
                     .collect(Collectors.joining(";"));
             if (seen.add(signature)) {
@@ -122,8 +122,8 @@ public final class TimetableService {
     }
 
     /**
-     * Other semesters' classes block a teacher or room, except when they are the very
-     * same combined class as one of the candidates.
+     * Other semesters' classes block a teacher, except when they are the very same
+     * combined class as one of the candidates.
      */
     static List<Offering> withoutCombinedClasses(List<Offering> locked,
                                                   List<Offering> candidates) {
@@ -132,7 +132,6 @@ public final class TimetableService {
             String time = candidate.dayOfWeek() + "," + candidate.startTime()
                     + "," + candidate.endTime();
             shared.add("T" + candidate.teacherId() + "," + time);
-            shared.add("R" + candidate.roomId() + "," + time);
         }
         Set<Long> candidateIds = candidates.stream().map(Offering::id)
                 .collect(Collectors.toSet());
@@ -142,8 +141,7 @@ public final class TimetableService {
             }
             String time = allocation.dayOfWeek() + "," + allocation.startTime()
                     + "," + allocation.endTime();
-            return !shared.contains("T" + allocation.teacherId() + "," + time)
-                    && !shared.contains("R" + allocation.roomId() + "," + time);
+            return !shared.contains("T" + allocation.teacherId() + "," + time);
         }).toList();
     }
 }

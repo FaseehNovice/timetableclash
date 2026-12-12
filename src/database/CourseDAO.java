@@ -96,7 +96,7 @@ public final class CourseDAO {
         }
         String placeholders = String.join(",", java.util.Collections.nCopies(courseIds.size(), "?"));
         String sql = "SELECT requirement_id, course_id, session_type, duration_minutes, "
-                + "required_sessions, required_room_type, required_equipment "
+                + "required_sessions "
                 + "FROM course_session_requirements WHERE course_id IN (" + placeholders + ") "
                 + "ORDER BY course_id, requirement_id";
         try (Connection connection = database.getConnection();
@@ -120,8 +120,6 @@ public final class CourseDAO {
                 result.getLong("course_id"),
                 result.getString("session_type"),
                 result.getInt("duration_minutes"),
-                result.getInt("required_sessions"),
-                result.getString("required_room_type"),
-                result.getString("required_equipment"));
+                result.getInt("required_sessions"));
     }
 }

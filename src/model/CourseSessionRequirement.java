@@ -5,7 +5,5 @@ public record CourseSessionRequirement(
         long courseId,
         String sessionType,
         int durationMinutes,
-        int requiredSessions,
-        String requiredRoomType,
-        String requiredEquipment) {
+        int requiredSessions) {
 }

@@ -4,6 +4,5 @@ public record Section(
         long id,
         long semesterId,
         int semesterNumber,
-        long schemeId,
-        int capacity) {
+        long schemeId) {
 }

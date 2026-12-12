@@ -14,37 +14,25 @@ public final class OfferingDAO {
     private static final String SELECT_OFFERING =
             "SELECT o.offering_id, o.course_id, c.course_code, c.course_title, "
                     + "o.section_id, s.section_name, o.teacher_id, t.teacher_name, "
-                    + "o.room_id, r.room_name, r.room_type, "
                     + "o.session_requirement_id, csr.session_type, csr.duration_minutes, "
-                    + "csr.required_room_type, o.day_of_week, o.start_time, o.end_time, "
+                    + "o.day_of_week, o.start_time, o.end_time, "
                     + "o.academic_semester, o.is_locked, "
                     + "CASE WHEN o.status='ACTIVE' AND c.is_active=TRUE "
-                    + "AND t.is_active=TRUE AND r.is_active=TRUE THEN TRUE ELSE FALSE END AS is_active, "
+                    + "AND t.is_active=TRUE THEN TRUE ELSE FALSE END AS is_active, "
                     + "o.data_source, o.class_group "
                     + "FROM course_offerings o "
                     + "JOIN courses c ON c.course_id=o.course_id "
                     + "JOIN sections s ON s.section_id=o.section_id "
                     + "JOIN semesters sem ON sem.semester_id=s.semester_id "
                     + "JOIN teachers t ON t.teacher_id=o.teacher_id "
-                    + "JOIN rooms r ON r.room_id=o.room_id "
                     + "JOIN course_session_requirements csr "
                     + "ON csr.requirement_id=o.session_requirement_id ";
 
     private static final String VALIDITY_CLAUSES =
             " AND o.status='ACTIVE' AND c.is_active=TRUE AND t.is_active=TRUE "
-                    + "AND r.is_active=TRUE AND (r.room_type=csr.required_room_type "
-                    + "OR (csr.required_room_type='CLASSROOM' AND r.room_type='LAB')) "
                     + "AND TIMESTAMPDIFF(MINUTE,o.start_time,o.end_time)=csr.duration_minutes "
                     + "AND o.start_time>=TIME('" + TeachingDay.START + ":00') "
-                    + "AND o.end_time<=TIME('" + TeachingDay.END + ":00') "
-                    + "AND EXISTS(SELECT 1 FROM teacher_availability ta "
-                    + "WHERE ta.teacher_id=o.teacher_id AND ta.day_of_week=o.day_of_week "
-                    + "AND ta.is_available=TRUE AND ta.start_time<=o.start_time "
-                    + "AND ta.end_time>=o.end_time) "
-                    + "AND EXISTS(SELECT 1 FROM room_availability ra "
-                    + "WHERE ra.room_id=o.room_id AND ra.day_of_week=o.day_of_week "
-                    + "AND ra.is_available=TRUE AND ra.start_time<=o.start_time "
-                    + "AND ra.end_time>=o.end_time)";
+                    + "AND o.end_time<=TIME('" + TeachingDay.END + ":00')";
 
     private final DatabaseConnection database;
 
@@ -118,13 +106,9 @@ public final class OfferingDAO {
                 result.getString("section_name"),
                 result.getLong("teacher_id"),
                 result.getString("teacher_name"),
-                result.getLong("room_id"),
-                result.getString("room_name"),
-                result.getString("room_type"),
                 result.getLong("session_requirement_id"),
                 result.getString("session_type"),
                 result.getInt("duration_minutes"),
-                result.getString("required_room_type"),
                 result.getString("day_of_week"),
                 result.getTime("start_time").toLocalTime(),
                 result.getTime("end_time").toLocalTime(),

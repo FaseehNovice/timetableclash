@@ -14,23 +14,14 @@ public final class ConflictDetector {
                 && right.startTime().isBefore(left.endTime());
     }
 
+    /** The two sessions overlap and need the same teacher. */
     public static boolean conflicts(Offering left, Offering right) {
-        if (!overlaps(left, right)) {
-            return false;
-        }
-        return sameTeacher(left, right) || left.roomId() == right.roomId();
+        return overlaps(left, right) && sameTeacher(left, right);
     }
 
     public static String conflictReason(Offering left, Offering right) {
-        if (!overlaps(left, right)) {
-            return null;
-        }
-        if (sameTeacher(left, right)) {
+        if (conflicts(left, right)) {
             return "Instructor conflict with " + right.courseCode()
-                    + " at " + right.startTime();
-        }
-        if (left.roomId() == right.roomId()) {
-            return "Room conflict with " + right.courseCode()
                     + " at " + right.startTime();
         }
         return null;
