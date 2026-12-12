@@ -44,9 +44,6 @@ CREATE TABLE academic_schemes (
     admission_batch VARCHAR(40) NOT NULL,
     academic_year SMALLINT NOT NULL,
     current_semester TINYINT NOT NULL,
-    -- source_type VARCHAR(40) NOT NULL,
-    -- source_url VARCHAR(500),
-    -- is_verified_official BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_scheme_program FOREIGN KEY (program_id) REFERENCES programs(program_id),
     UNIQUE KEY uq_scheme_program_batch (program_id, admission_batch, academic_year)
 );
@@ -79,7 +76,6 @@ CREATE TABLE sections (
     semester_id BIGINT NOT NULL,
     program_id BIGINT NOT NULL,
     cohort_id BIGINT NOT NULL,
-    -- student_capacity SMALLINT NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT fk_section_semester FOREIGN KEY (semester_id) REFERENCES semesters(semester_id),
     CONSTRAINT fk_section_program FOREIGN KEY (program_id) REFERENCES programs(program_id),
@@ -119,8 +115,6 @@ CREATE TABLE course_session_requirements (
     session_type VARCHAR(40) NOT NULL,
     duration_minutes SMALLINT NOT NULL,
     required_sessions TINYINT NOT NULL,
-    -- required_room_type VARCHAR(40) NOT NULL,
-    -- required_equipment VARCHAR(300),
     CONSTRAINT fk_requirement_course FOREIGN KEY (course_id) REFERENCES courses(course_id),
     UNIQUE KEY uq_requirement_course_id (course_id, requirement_id),
     UNIQUE KEY uq_requirement_course_type_duration (course_id, session_type, duration_minutes),
@@ -134,21 +128,8 @@ CREATE TABLE teachers (
     department VARCHAR(120) NOT NULL,
     designation VARCHAR(120) NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    -- data_source VARCHAR(80) NOT NULL,
     UNIQUE KEY uq_teacher_name_department (teacher_name, department)
 );
-
--- CREATE TABLE teacher_availability (
---     availability_id BIGINT PRIMARY KEY,
---     teacher_id BIGINT NOT NULL,
---     day_of_week VARCHAR(12) NOT NULL,
---     start_time TIME NOT NULL,
---     end_time TIME NOT NULL,
---     is_available BOOLEAN NOT NULL DEFAULT TRUE,
---     CONSTRAINT fk_teacher_availability_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id),
---     UNIQUE KEY uq_teacher_availability (teacher_id, day_of_week, start_time, end_time),
---     CHECK (start_time < end_time)
--- );
 
 
 CREATE TABLE time_slots (
@@ -189,7 +170,6 @@ CREATE TABLE course_offerings (
         (offering_id, course_id, session_requirement_id),
     INDEX idx_offering_course_section (course_id, section_id, status),
     INDEX idx_offering_teacher_slot (teacher_id, day_of_week, start_time, end_time),
-    -- INDEX idx_offering_room_slot (room_id, day_of_week, start_time, end_time),
     CHECK (start_time < end_time)
 );
 
@@ -204,6 +184,5 @@ CREATE TABLE students (
     CONSTRAINT fk_student_program FOREIGN KEY (program_id) REFERENCES programs(program_id),
     CONSTRAINT fk_student_cohort FOREIGN KEY (cohort_id) REFERENCES cohorts(cohort_id),
     CONSTRAINT fk_student_semester FOREIGN KEY (semester_id) REFERENCES semesters(semester_id),
-    -- CONSTRAINT fk_student_section FOREIGN KEY (section_id) REFERENCES sections(section_id),
     UNIQUE KEY uq_student_registration (registration_number)
 );
