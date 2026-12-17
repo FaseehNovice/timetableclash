@@ -9,6 +9,7 @@ import javax.swing.Box;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -22,12 +23,7 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 
-/**
- * Right side of the window: header with actions, a legend, the static
- * timetable grid and the course list below it.
- */
 public final class TimetablePanel extends JPanel {
-    /** Share of the height given to the timetable; the list gets the rest. */
     private static final double GRID_SHARE = 0.60;
 
     private final TimetableGrid grid = new TimetableGrid();
@@ -50,8 +46,6 @@ public final class TimetablePanel extends JPanel {
 
         JPanel titleRow = new JPanel(new BorderLayout(14, 0));
         titleRow.setOpaque(false);
-        // BorderLayout (not FlowLayout) so a long summary is truncated instead of
-        // wrapping onto a hidden second line.
         JPanel titles = new JPanel(new BorderLayout(0, 0));
         titles.setOpaque(false);
         JLabel title = new JLabel("Weekly Timetable");
@@ -84,9 +78,11 @@ public final class TimetablePanel extends JPanel {
         header.add(infoRow, BorderLayout.SOUTH);
         add(header, BorderLayout.NORTH);
 
+        JScrollPane gridScroll = new JScrollPane(grid);
+        Theme.styleScrollPane(gridScroll);
         RoundedPanel gridCard = new RoundedPanel(new BorderLayout(), UIUtils.SURFACE, 14);
         gridCard.setBorder(BorderFactory.createEmptyBorder(6, 4, 4, 8));
-        gridCard.add(grid, BorderLayout.CENTER);
+        gridCard.add(gridScroll, BorderLayout.CENTER);
 
         JPanel body = new JPanel(new SplitLayout(GRID_SHARE, 14));
         body.setOpaque(false);
@@ -161,7 +157,6 @@ public final class TimetablePanel extends JPanel {
         return label;
     }
 
-    /** Stacks two children vertically, giving the first a fixed share of the height. */
     private static final class SplitLayout implements LayoutManager {
         private final double share;
         private final int gap;

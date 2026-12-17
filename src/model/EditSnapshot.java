@@ -1,20 +1,13 @@
 package model;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
+import datastructures.HashSet;
 
-/** One undo/redo step: the timetable and which courses were selected. */
-public record EditSnapshot(Timetable timetable, Set<Long> selectedCourseIds) {
+public record EditSnapshot(Timetable timetable, HashSet<Integer> selectedCourseIds) {
     public EditSnapshot {
-        timetable = timetable.copy();
-        selectedCourseIds = Set.copyOf(selectedCourseIds);
+        selectedCourseIds = new HashSet<>(selectedCourseIds);
     }
 
-    public EditSnapshot copy() {
-        return new EditSnapshot(timetable.copy(), selectedCourseIds);
-    }
-
-    public Set<Long> mutableSelection() {
-        return new LinkedHashSet<>(selectedCourseIds);
+    public HashSet<Integer> selection() {
+        return new HashSet<>(selectedCourseIds);
     }
 }

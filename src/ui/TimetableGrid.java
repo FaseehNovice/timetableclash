@@ -1,8 +1,12 @@
 package ui;
 
+import datastructures.ArrayList;
+import datastructures.HashMap;
+import datastructures.HashSet;
 import model.CourseCatalog;
-import model.Offering;
+import model.TeachingDay;
 import model.TimetableItem;
+import model.TimetableSlot;
 import ui.components.PayloadTransferHandler;
 
 import javax.swing.JComponent;
@@ -32,64 +36,58 @@ import java.awt.dnd.DropTargetEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.time.Duration;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.function.Supplier;
 
-/**
- * Weekly grid (days as rows, teaching hours as half-hour columns). It scales to the space
- * it is given, so it never scrolls. Session blocks can be dragged to another
- * offered slot; while dragging, every slot where the course is offered is
- * highlighted. Overlapping sessions are drawn side by side in red.
- */
 public final class TimetableGrid extends JComponent {
-    private static final LocalTime START = model.TeachingDay.START;
+    private static final LocalTime START = TeachingDay.START;
     private static final int SLOT_MINUTES = 30;
-    private static final int SLOTS = (int) (Duration.between(
-            model.TeachingDay.START, model.TeachingDay.END).toMinutes() / SLOT_MINUTES);
+    private static final int SLOTS = TeachingDay.minutesBetween(
+            TeachingDay.START, TeachingDay.END) / SLOT_MINUTES;
+    private static final int DAYS = TeachingDay.dayCount();
     private static final int LEFT = 96;
     private static final int TOP = 30;
     private static final int RIGHT_PAD = 10;
     private static final int BOTTOM_PAD = 8;
+    private static final int MIN_SLOT_WIDTH = 34;
+    private static final int MIN_ROW_HEIGHT = 48;
 
     private final PayloadTransferHandler exportHandler;
-    private List<TimetableItem> items = List.of();
-    private Set<TimetableItem> clashing = Set.of();
+    private ArrayList<TimetableItem> items = new ArrayList<>();
+    private HashSet<TimetableItem> clashing = new HashSet<>();
     private CourseCatalog catalog;
     private DropHandler dropHandler;
 
     private DragPayload activeDrag;
-    private Offering hoverOffering;
+    private TimetableSlot hoverSlot;
     private TimetableItem draggedItem;
     private TimetableItem pressedItem;
     private Point pressPoint;
     private String emptyMessage = "Select courses on the left to build your timetable.";
 
     public interface DropHandler {
-        /** Returns true when the drop changed the timetable. */
-        boolean drop(DragPayload payload, Offering offeringAtDropPoint);
+        boolean drop(DragPayload payload, TimetableSlot slotAtDropPoint);
     }
 
     public TimetableGrid() {
         setOpaque(true);
-        setMinimumSize(new Dimension(500, 260));
         new DropTarget(this, DnDConstants.ACTION_COPY_OR_MOVE, new DropListener(), true);
-        exportHandler = new PayloadTransferHandler(
-                () -> pressedItem == null ? null
-                        : DragPayload.session(pressedItem).encode(),
-                TransferHandler.MOVE,
-                () -> {
-                    draggedItem = null;
-                    pressedItem = null;
-                    repaint();
-                });
-        // Our DropTarget is kept: Swing only replaces drop targets it installed itself.
+        Supplier<String> payload = new Supplier<String>() {
+            @Override
+            public String get() {
+                return pressedItem == null ? null : DragPayload.session(pressedItem).encode();
+            }
+        };
+        Runnable dragFinished = new Runnable() {
+            @Override
+            public void run() {
+                draggedItem = null;
+                pressedItem = null;
+                repaint();
+            }
+        };
+        exportHandler = new PayloadTransferHandler(payload, TransferHandler.MOVE, dragFinished);
         setTransferHandler(exportHandler);
 
         MouseAdapter mouse = new MouseAdapter() {
@@ -133,11 +131,14 @@ public final class TimetableGrid extends JComponent {
         addMouseMotionListener(mouse);
     }
 
-    public void setData(CourseCatalog courseCatalog, List<TimetableItem> timetableItems,
-                        Set<TimetableItem> clashingItems) {
+    public void setData(CourseCatalog courseCatalog, ArrayList<TimetableItem> timetableItems,
+                        ArrayList<TimetableItem> clashingItems) {
         catalog = courseCatalog;
-        items = List.copyOf(timetableItems);
-        clashing = new HashSet<>(clashingItems);
+        items = timetableItems.copy();
+        clashing = new HashSet<>();
+        for (TimetableItem item : clashingItems) {
+            clashing.add(item);
+        }
         repaint();
     }
 
@@ -152,86 +153,89 @@ public final class TimetableGrid extends JComponent {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(900, 420);
+        return new Dimension(LEFT + SLOTS * MIN_SLOT_WIDTH + RIGHT_PAD,
+                TOP + DAYS * MIN_ROW_HEIGHT + BOTTOM_PAD);
     }
-
-    // ---------------------------------------------------------------- geometry
 
     private double slotWidth() {
         return (getWidth() - LEFT - RIGHT_PAD) / (double) SLOTS;
     }
 
     private double rowHeight() {
-        return (getHeight() - TOP - BOTTOM_PAD) / (double) UIUtils.DAYS.length;
+        return (getHeight() - TOP - BOTTOM_PAD) / (double) DAYS;
     }
 
     private double xFor(LocalTime time) {
-        double minutes = Duration.between(START, time).toMinutes();
+        double minutes = TeachingDay.minutesBetween(START, time);
         return LEFT + minutes / SLOT_MINUTES * slotWidth();
     }
 
-    private Rectangle slotRect(Offering offering) {
-        int day = UIUtils.dayIndex(offering.dayOfWeek());
+    private Rectangle slotRect(TimetableSlot slot) {
+        int day = TeachingDay.indexOf(slot.dayOfWeek());
         if (day < 0) {
             return null;
         }
-        int x1 = (int) Math.round(xFor(offering.startTime()));
-        int x2 = (int) Math.round(xFor(offering.endTime()));
+        int x1 = (int) Math.round(xFor(slot.startTime()));
+        int x2 = (int) Math.round(xFor(slot.endTime()));
         int y1 = (int) Math.round(TOP + day * rowHeight());
         int y2 = (int) Math.round(TOP + (day + 1) * rowHeight());
         return new Rectangle(x1, y1, x2 - x1, y2 - y1);
     }
 
-    /** Block rectangles; overlapping sessions share the row in separate lanes. */
-    private Map<TimetableItem, Rectangle> computeLayout() {
-        Map<TimetableItem, Rectangle> layout = new LinkedHashMap<>();
-        for (int day = 0; day < UIUtils.DAYS.length; day++) {
-            final int dayIndex = day;
-            List<TimetableItem> dayItems = new ArrayList<>(items.stream()
-                    .filter(item -> UIUtils.dayIndex(item.offering().dayOfWeek()) == dayIndex)
-                    .toList());
-            dayItems.sort(Comparator.comparing((TimetableItem item) ->
-                    item.offering().startTime()));
+    private HashMap<TimetableItem, Rectangle> computeLayout() {
+        HashMap<TimetableItem, Rectangle> layout = new HashMap<>();
+        for (int day = 0; day < DAYS; day++) {
+            ArrayList<TimetableItem> dayItems = new ArrayList<>();
+            for (TimetableItem item : items) {
+                if (TeachingDay.indexOf(item.slot().dayOfWeek()) == day) {
+                    dayItems.add(item);
+                }
+            }
+            dayItems.sort(new Comparator<TimetableItem>() {
+                @Override
+                public int compare(TimetableItem a, TimetableItem b) {
+                    return a.slot().startTime().compareTo(b.slot().startTime());
+                }
+            });
             int index = 0;
             while (index < dayItems.size()) {
-                // Collect a cluster of transitively overlapping sessions.
-                List<TimetableItem> cluster = new ArrayList<>();
-                LocalTime clusterEnd = dayItems.get(index).offering().endTime();
+                ArrayList<TimetableItem> cluster = new ArrayList<>();
+                LocalTime clusterEnd = dayItems.get(index).slot().endTime();
                 while (index < dayItems.size()
                         && (cluster.isEmpty()
-                        || dayItems.get(index).offering().startTime().isBefore(clusterEnd))) {
+                        || dayItems.get(index).slot().startTime().isBefore(clusterEnd))) {
                     TimetableItem item = dayItems.get(index);
                     cluster.add(item);
-                    if (item.offering().endTime().isAfter(clusterEnd)) {
-                        clusterEnd = item.offering().endTime();
+                    if (item.slot().endTime().isAfter(clusterEnd)) {
+                        clusterEnd = item.slot().endTime();
                     }
                     index++;
                 }
-                List<LocalTime> laneEnds = new ArrayList<>();
-                Map<TimetableItem, Integer> lanes = new LinkedHashMap<>();
-                for (TimetableItem item : cluster) {
+                ArrayList<LocalTime> laneEnds = new ArrayList<>();
+                int[] lanes = new int[cluster.size()];
+                for (int i = 0; i < cluster.size(); i++) {
+                    TimetableSlot slot = cluster.get(i).slot();
                     int lane = 0;
-                    while (lane < laneEnds.size()
-                            && laneEnds.get(lane).isAfter(item.offering().startTime())) {
+                    while (lane < laneEnds.size() && laneEnds.get(lane).isAfter(slot.startTime())) {
                         lane++;
                     }
                     if (lane == laneEnds.size()) {
-                        laneEnds.add(item.offering().endTime());
+                        laneEnds.add(slot.endTime());
                     } else {
-                        laneEnds.set(lane, item.offering().endTime());
+                        laneEnds.replace(lane, slot.endTime());
                     }
-                    lanes.put(item, lane);
+                    lanes[i] = lane;
                 }
                 int laneCount = laneEnds.size();
-                for (Map.Entry<TimetableItem, Integer> entry : lanes.entrySet()) {
-                    Rectangle base = slotRect(entry.getKey().offering());
+                for (int i = 0; i < cluster.size(); i++) {
+                    Rectangle base = slotRect(cluster.get(i).slot());
                     if (base == null) {
                         continue;
                     }
                     double laneHeight = base.height / (double) laneCount;
-                    int y = (int) Math.round(base.y + entry.getValue() * laneHeight);
+                    int y = (int) Math.round(base.y + lanes[i] * laneHeight);
                     int h = (int) Math.round(laneHeight);
-                    layout.put(entry.getKey(), new Rectangle(
+                    layout.put(cluster.get(i), new Rectangle(
                             base.x + 2, y + 3, base.width - 4, h - 6));
                 }
             }
@@ -240,61 +244,83 @@ public final class TimetableGrid extends JComponent {
     }
 
     private TimetableItem itemAt(Point point) {
+        HashMap<TimetableItem, Rectangle> layout = computeLayout();
         TimetableItem found = null;
-        for (Map.Entry<TimetableItem, Rectangle> entry : computeLayout().entrySet()) {
-            if (entry.getValue().contains(point)) {
-                found = entry.getKey();
+        for (TimetableItem item : layout.keys()) {
+            if (layout.get(item).contains(point)) {
+                found = item;
             }
         }
         return found;
     }
 
-    private Set<Long> placedOfferingIds() {
-        Set<Long> ids = new HashSet<>();
-        items.forEach(item -> ids.add(item.offering().id()));
+    private HashSet<Integer> placedSlotIds() {
+        HashSet<Integer> ids = new HashSet<>();
+        for (TimetableItem item : items) {
+            ids.add(item.slot().id());
+        }
         return ids;
     }
 
-    /** Offered slots of the dragged course that can be a drop target. */
-    private List<Offering> offeredSlots() {
+    private ArrayList<TimetableSlot> offeredSlots() {
+        ArrayList<TimetableSlot> offered = new ArrayList<>();
         if (activeDrag == null || catalog == null) {
-            return List.of();
+            return offered;
         }
-        Set<Long> placed = placedOfferingIds();
-        return catalog.offeringsFor(activeDrag.courseId()).stream()
-                .filter(offering -> !placed.contains(offering.id()))
-                .filter(offering -> activeDrag.kind() == DragPayload.Kind.COURSE
-                        || offering.requirementId() == activeDrag.requirementId())
-                .toList();
+        HashSet<Integer> placed = placedSlotIds();
+        for (TimetableSlot slot : catalog.slotsFor(activeDrag.courseId())) {
+            if (!placed.contains(slot.id())
+                    && (activeDrag.kind() == DragPayload.Kind.COURSE
+                    || slot.labTheoryId() == activeDrag.labTheoryId())) {
+                offered.add(slot);
+            }
+        }
+        return offered;
     }
 
-    /** The dragged course's offering under the point, or null if not offered there. */
-    private Offering offeringAt(Point point) {
+    private TimetableSlot slotAt(Point point) {
         if (activeDrag == null || catalog == null || point == null) {
             return null;
         }
         int day = (int) Math.floor((point.y - TOP) / rowHeight());
-        if (day < 0 || day >= UIUtils.DAYS.length || point.x < LEFT) {
+        if (day < 0 || day >= DAYS || point.x < LEFT) {
             return null;
         }
         double minutes = (point.x - LEFT) / slotWidth() * SLOT_MINUTES;
-        LocalTime time = START.plusMinutes((long) Math.floor(minutes));
-        Set<Long> placed = placedOfferingIds();
-        return catalog.offeringsFor(activeDrag.courseId()).stream()
-                .filter(offering -> UIUtils.dayIndex(offering.dayOfWeek()) == day)
-                .filter(offering -> !time.isBefore(offering.startTime())
-                        && time.isBefore(offering.endTime()))
-                .min(Comparator
-                        .comparing((Offering offering) ->
-                                activeDrag.kind() == DragPayload.Kind.SESSION
-                                        && offering.requirementId() != activeDrag.requirementId())
-                        .thenComparing(offering -> placed.contains(offering.id()))
-                        .thenComparingLong(offering -> Math.abs(Duration.between(
-                                offering.startTime(), time).toMinutes())))
-                .orElse(null);
+        LocalTime time = START.plusMinutes((int) Math.floor(minutes));
+        HashSet<Integer> placed = placedSlotIds();
+        ArrayList<TimetableSlot> under = new ArrayList<>();
+        for (TimetableSlot slot : catalog.slotsFor(activeDrag.courseId())) {
+            if (TeachingDay.indexOf(slot.dayOfWeek()) == day
+                    && !time.isBefore(slot.startTime()) && time.isBefore(slot.endTime())) {
+                under.add(slot);
+            }
+        }
+        if (under.isEmpty()) {
+            return null;
+        }
+        under.sort(new Comparator<TimetableSlot>() {
+            @Override
+            public int compare(TimetableSlot a, TimetableSlot b) {
+                int result = Boolean.compare(otherPart(a), otherPart(b));
+                if (result == 0) {
+                    result = Boolean.compare(placed.contains(a.id()), placed.contains(b.id()));
+                }
+                if (result == 0) {
+                    result = Integer.compare(
+                            Math.abs(TeachingDay.minutesBetween(a.startTime(), time)),
+                            Math.abs(TeachingDay.minutesBetween(b.startTime(), time)));
+                }
+                return result;
+            }
+        });
+        return under.get(0);
     }
 
-    // ---------------------------------------------------------------- painting
+    private boolean otherPart(TimetableSlot slot) {
+        return activeDrag.kind() == DragPayload.Kind.SESSION
+                && slot.labTheoryId() != activeDrag.labTheoryId();
+    }
 
     @Override
     protected void paintComponent(Graphics graphics) {
@@ -307,39 +333,38 @@ public final class TimetableGrid extends JComponent {
         g.fillRect(0, 0, getWidth(), getHeight());
         paintGridLines(g);
 
-        List<Offering> offered = offeredSlots();
-        for (Offering offering : offered) {
-            Rectangle rect = slotRect(offering);
+        ArrayList<TimetableSlot> offered = offeredSlots();
+        for (TimetableSlot slot : offered) {
+            Rectangle rect = slotRect(slot);
             if (rect != null) {
                 g.setColor(UIUtils.alpha(UIUtils.OFFERED, 45));
                 g.fillRoundRect(rect.x + 2, rect.y + 3, rect.width - 4, rect.height - 6, 10, 10);
             }
         }
 
-        Map<TimetableItem, Rectangle> layout = computeLayout();
-        for (Map.Entry<TimetableItem, Rectangle> entry : layout.entrySet()) {
-            paintBlock(g, entry.getKey(), entry.getValue(),
-                    entry.getKey().equals(draggedItem));
+        HashMap<TimetableItem, Rectangle> layout = computeLayout();
+        for (TimetableItem item : layout.keys()) {
+            paintBlock(g, item, layout.get(item), item.equals(draggedItem));
         }
 
-        Strokes dashed = new Strokes();
-        for (Offering offering : offered) {
-            Rectangle rect = slotRect(offering);
+        Strokes strokes = new Strokes();
+        for (TimetableSlot slot : offered) {
+            Rectangle rect = slotRect(slot);
             if (rect == null) {
                 continue;
             }
-            boolean hovered = hoverOffering != null && hoverOffering.id() == offering.id();
+            boolean hovered = hoverSlot != null && hoverSlot.id() == slot.id();
             if (hovered) {
                 g.setColor(UIUtils.alpha(UIUtils.OFFERED, 120));
                 g.fillRoundRect(rect.x + 2, rect.y + 3, rect.width - 4, rect.height - 6, 10, 10);
             }
             g.setColor(hovered ? UIUtils.TEXT : UIUtils.OFFERED);
-            g.setStroke(hovered ? dashed.solid : dashed.dash);
+            g.setStroke(hovered ? strokes.solid : strokes.dash);
             g.drawRoundRect(rect.x + 2, rect.y + 3, rect.width - 5, rect.height - 7, 10, 10);
             g.setFont(UIUtils.font(10, Font.BOLD));
             g.setColor(UIUtils.alpha(UIUtils.TEXT, hovered ? 255 : 200));
-            String label = UIUtils.sessionLabel(offering.sessionType()) + " · "
-                    + UIUtils.timeRange(offering.startTime(), offering.endTime());
+            String label = UIUtils.sessionLabel(slot.sessionType()) + " · "
+                    + UIUtils.timeRange(slot.startTime(), slot.endTime());
             FontMetrics metrics = g.getFontMetrics();
             g.drawString(UIUtils.ellipsize(label, metrics, rect.width - 14),
                     rect.x + 8, rect.y + rect.height - 10);
@@ -357,7 +382,7 @@ public final class TimetableGrid extends JComponent {
 
     private void paintGridLines(Graphics2D g) {
         double rowH = rowHeight();
-        for (int day = 0; day < UIUtils.DAYS.length; day++) {
+        for (int day = 0; day < DAYS; day++) {
             int y = (int) Math.round(TOP + day * rowH);
             int h = (int) Math.round(TOP + (day + 1) * rowH) - y;
             if (day % 2 == 1) {
@@ -367,20 +392,20 @@ public final class TimetableGrid extends JComponent {
             g.setFont(UIUtils.font(13, Font.BOLD));
             g.setColor(UIUtils.TEXT);
             FontMetrics metrics = g.getFontMetrics();
-            g.drawString(UIUtils.titleCase(UIUtils.DAYS[day]), 14,
+            g.drawString(UIUtils.titleCase(TeachingDay.day(day)), 14,
                     y + (h - metrics.getHeight()) / 2 + metrics.getAscent());
         }
 
         g.setFont(UIUtils.font(11, Font.BOLD));
         FontMetrics metrics = g.getFontMetrics();
-        int bottom = (int) Math.round(TOP + UIUtils.DAYS.length * rowH);
+        int bottom = (int) Math.round(TOP + DAYS * rowH);
         for (int slot = 0; slot <= SLOTS; slot++) {
             int x = (int) Math.round(LEFT + slot * slotWidth());
             boolean hour = slot % 2 == 0;
             g.setColor(hour ? UIUtils.BORDER : UIUtils.alpha(UIUtils.BORDER, 90));
             g.drawLine(x, TOP, x, bottom);
             if (hour) {
-                String label = UIUtils.formatTime(START.plusMinutes((long) slot * SLOT_MINUTES));
+                String label = UIUtils.formatTime(START.plusMinutes(slot * SLOT_MINUTES));
                 int width = metrics.stringWidth(label);
                 int labelX = slot == 0 ? x : slot == SLOTS ? x - width : x - width / 2;
                 g.setColor(UIUtils.MUTED);
@@ -388,17 +413,16 @@ public final class TimetableGrid extends JComponent {
             }
         }
         g.setColor(UIUtils.BORDER);
-        for (int day = 0; day <= UIUtils.DAYS.length; day++) {
+        for (int day = 0; day <= DAYS; day++) {
             int y = (int) Math.round(TOP + day * rowH);
             g.drawLine(LEFT, y, getWidth() - RIGHT_PAD, y);
         }
     }
 
     private void paintBlock(Graphics2D g, TimetableItem item, Rectangle rect, boolean faded) {
-        Offering offering = item.offering();
+        TimetableSlot slot = item.slot();
         boolean clash = clashing.contains(item);
-        Color color = clash ? UIUtils.CLASH
-                : "LAB".equalsIgnoreCase(offering.sessionType()) ? UIUtils.LAB : UIUtils.THEORY;
+        Color color = clash ? UIUtils.CLASH : slot.isLab() ? UIUtils.LAB : UIUtils.THEORY;
         Composite original = g.getComposite();
         if (faded) {
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
@@ -416,13 +440,11 @@ public final class TimetableGrid extends JComponent {
         Shape clip = g.getClip();
         g.clipRect(rect.x + 8, rect.y + 2, rect.width - 12, rect.height - 4);
         int textWidth = rect.width - 16;
-        String title = catalog == null ? offering.courseTitle()
-                : catalog.courseTitle(item.courseId());
+        String title = catalog == null ? slot.courseTitle() : catalog.courseTitle(item.courseId());
         String[] lines = {
                 title,
-                offering.teacherName(),
-                offering.sectionLabel()
-                        + " · " + UIUtils.timeRange(offering.startTime(), offering.endTime()),
+                slot.teacherName(),
+                slot.sectionName() + " · " + UIUtils.timeRange(slot.startTime(), slot.endTime()),
                 clash ? "CLASH" : null
         };
         Font[] fonts = {
@@ -470,8 +492,6 @@ public final class TimetableGrid extends JComponent {
         private final BasicStroke solid = new BasicStroke(2f);
     }
 
-    // ---------------------------------------------------------------- drop target
-
     private static DragPayload read(Transferable transferable) {
         try {
             if (transferable != null
@@ -480,14 +500,13 @@ public final class TimetableGrid extends JComponent {
                         (String) transferable.getTransferData(DataFlavor.stringFlavor));
             }
         } catch (Exception ignored) {
-            // Not one of our payloads.
         }
         return null;
     }
 
     private void clearDrag() {
         activeDrag = null;
-        hoverOffering = null;
+        hoverSlot = null;
         repaint();
     }
 
@@ -500,7 +519,7 @@ public final class TimetableGrid extends JComponent {
                 return;
             }
             event.acceptDrag(event.getDropAction());
-            hoverOffering = offeringAt(event.getLocation());
+            hoverSlot = slotAt(event.getLocation());
             repaint();
         }
 
@@ -514,9 +533,9 @@ public final class TimetableGrid extends JComponent {
                 return;
             }
             event.acceptDrag(event.getDropAction());
-            Offering hovered = offeringAt(event.getLocation());
-            if (hovered != hoverOffering) {
-                hoverOffering = hovered;
+            TimetableSlot hovered = slotAt(event.getLocation());
+            if (hovered != hoverSlot) {
+                hoverSlot = hovered;
                 repaint();
             }
         }
@@ -536,7 +555,7 @@ public final class TimetableGrid extends JComponent {
             }
             event.acceptDrop(event.getDropAction());
             activeDrag = payload;
-            Offering target = offeringAt(event.getLocation());
+            TimetableSlot target = slotAt(event.getLocation());
             boolean changed = dropHandler != null && dropHandler.drop(payload, target);
             event.dropComplete(changed);
             clearDrag();

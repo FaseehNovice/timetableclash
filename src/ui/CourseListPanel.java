@@ -1,10 +1,14 @@
 package ui;
 
+import datastructures.ArrayList;
+import datastructures.HashMap;
+import datastructures.HashSet;
 import model.Course;
 import model.CourseCatalog;
-import model.Offering;
+import model.TeachingDay;
 import model.Timetable;
 import model.TimetableItem;
+import model.TimetableSlot;
 import ui.components.PayloadTransferHandler;
 
 import javax.swing.BorderFactory;
@@ -33,25 +37,15 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.LongConsumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 
-/**
- * List under the timetable: every session of the selected courses (clashes in
- * red, then unplaced courses) followed by available options, the clash-free
- * slots the optimizer did not choose. Any course row can be dragged onto the
- * timetable.
- */
 public final class CourseListPanel extends JPanel {
     private static final String[] COLUMNS = {
-            "", "Course", "CH", "Session", "Day", "Time", "Professor", "Status"
+            "", "Course", "CH", "Type", "Day", "Time", "Teacher", "Status"
     };
     private static final double[] WIDTHS = {0.04, 0.27, 0.04, 0.08, 0.10, 0.13, 0.22, 0.12};
-    /** Column holding the delete icon of selected courses. */
     private static final int DELETE_COLUMN = 0;
     private static final int COURSE_COLUMN = 1;
     private static final int CH_COLUMN = 2;
@@ -60,16 +54,16 @@ public final class CourseListPanel extends JPanel {
 
     private enum Kind { HEADER, PLACED, UNPLACED, OPTION, INFO }
 
-    private record Row(Kind kind, long courseId, String[] cells, boolean clash) {
+    private record Row(Kind kind, int courseId, String[] cells, boolean clash) {
     }
 
-    private final List<Row> rows = new ArrayList<>();
+    private final ArrayList<Row> rows = new ArrayList<>();
     private final RowModel model = new RowModel();
     private final JTable table = new ListTable();
     private final JLabel subtitle = new JLabel();
     private final TrashIcon trashIcon = new TrashIcon(false);
     private final TrashIcon trashIconHover = new TrashIcon(true);
-    private LongConsumer removeListener;
+    private IntConsumer removeListener;
     private int hoverDeleteRow = -1;
 
     public CourseListPanel() {
@@ -98,8 +92,12 @@ public final class CourseListPanel extends JPanel {
         table.setBackground(UIUtils.SURFACE);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDragEnabled(true);
-        table.setTransferHandler(new PayloadTransferHandler(this::selectedPayload,
-                TransferHandler.COPY, null));
+        table.setTransferHandler(new PayloadTransferHandler(new Supplier<String>() {
+            @Override
+            public String get() {
+                return selectedPayload();
+            }
+        }, TransferHandler.COPY, null));
         table.setDefaultRenderer(Object.class, new RowRenderer());
         table.getTableHeader().setReorderingAllowed(false);
         table.getTableHeader().setResizingAllowed(false);
@@ -145,8 +143,7 @@ public final class CourseListPanel extends JPanel {
         }
     }
 
-    /** Called with the course id when the delete icon of a selected course is clicked. */
-    public void setRemoveListener(LongConsumer listener) {
+    public void setRemoveListener(IntConsumer listener) {
         removeListener = listener;
     }
 
@@ -176,70 +173,86 @@ public final class CourseListPanel extends JPanel {
         }
     }
 
-    public void setData(CourseCatalog catalog, Timetable timetable, Set<Long> selected,
-                        Map<TimetableItem, List<TimetableItem>> clashes,
-                        List<Offering> options) {
+    public void setData(CourseCatalog catalog, Timetable timetable, HashSet<Integer> selected,
+                        HashMap<TimetableItem, ArrayList<TimetableItem>> clashes,
+                        ArrayList<TimetableSlot> options) {
         rows.clear();
         if (catalog != null) {
-            List<Course> selectedCourses = catalog.courses().stream()
-                    .filter(course -> selected.contains(course.id()))
-                    .toList();
+            ArrayList<Course> selectedCourses = new ArrayList<>();
+            for (Course course : catalog.courses()) {
+                if (selected.contains(course.id())) {
+                    selectedCourses.add(course);
+                }
+            }
+            ArrayList<TimetableItem> items = timetable.items();
             rows.add(new Row(Kind.HEADER, 0, cells("SELECTED COURSES  ·  "
                     + selectedCourses.size() + " course(s), "
-                    + timetable.items().size() + " session(s)"
+                    + items.size() + " class(es)"
                     + (clashes.isEmpty() ? "" : "  ·  " + clashes.size()
-                    + " session(s) clashing")), false));
+                    + " class(es) clashing")), false));
             if (selectedCourses.isEmpty()) {
                 rows.add(new Row(Kind.INFO, 0,
                         cells("No courses selected yet. Click a course card or drag it onto the timetable."),
                         false));
             }
             for (Course course : selectedCourses) {
-                List<TimetableItem> courseItems = new ArrayList<>(timetable.items().stream()
-                        .filter(item -> item.courseId() == course.id())
-                        .toList());
-                courseItems.sort(Comparator
-                        .comparing((TimetableItem item) -> item.offering().sessionType(),
-                                Comparator.reverseOrder())
-                        .thenComparingInt(item -> UIUtils.dayIndex(item.offering().dayOfWeek()))
-                        .thenComparing(item -> item.offering().startTime()));
+                ArrayList<TimetableItem> courseItems = new ArrayList<>();
+                for (TimetableItem item : items) {
+                    if (item.courseId() == course.id()) {
+                        courseItems.add(item);
+                    }
+                }
+                courseItems.sort(new Comparator<TimetableItem>() {
+                    @Override
+                    public int compare(TimetableItem a, TimetableItem b) {
+                        int result = b.slot().sessionType().compareTo(a.slot().sessionType());
+                        if (result == 0) {
+                            result = Integer.compare(TeachingDay.indexOf(a.slot().dayOfWeek()),
+                                    TeachingDay.indexOf(b.slot().dayOfWeek()));
+                        }
+                        if (result == 0) {
+                            result = a.slot().startTime().compareTo(b.slot().startTime());
+                        }
+                        return result;
+                    }
+                });
                 if (courseItems.isEmpty()) {
                     rows.add(new Row(Kind.UNPLACED, course.id(), new String[]{
                             "", course.title(), String.valueOf(course.creditHours()),
-                            "-", "-", "-", catalog.primaryProfessor(course.id()),
+                            "-", "-", "-", catalog.primaryTeacher(course.id()),
                             STATUS_SELECTED}, false));
                     continue;
                 }
                 for (TimetableItem item : courseItems) {
-                    Offering offering = item.offering();
-                    List<TimetableItem> clashWith = clashes.get(item);
+                    TimetableSlot slot = item.slot();
+                    ArrayList<TimetableItem> clashWith = clashes.get(item);
                     boolean clash = clashWith != null && !clashWith.isEmpty();
                     rows.add(new Row(Kind.PLACED, course.id(), new String[]{
                             "", course.title(), String.valueOf(course.creditHours()),
-                            UIUtils.sessionLabel(offering.sessionType()),
-                            UIUtils.titleCase(offering.dayOfWeek()),
-                            UIUtils.timeRange(offering.startTime(), offering.endTime()),
-                            offering.teacherName(), STATUS_SELECTED}, clash));
+                            UIUtils.sessionLabel(slot.sessionType()),
+                            UIUtils.titleCase(slot.dayOfWeek()),
+                            UIUtils.timeRange(slot.startTime(), slot.endTime()),
+                            slot.teacherName(), STATUS_SELECTED}, clash));
                 }
             }
 
             rows.add(new Row(Kind.HEADER, 0, cells("AVAILABLE OPTIONS  ·  "
-                    + options.size() + " clash-free session(s) in other sections, not chosen"
+                    + options.size() + " clash-free class(es) in other sections, not chosen"
                     + " because the optimizer preferred earlier, more compact (left-aligned) slots"), false));
             if (options.isEmpty()) {
                 rows.add(new Row(Kind.INFO, 0,
                         cells("No other section fits the selected courses without a clash."),
                         false));
             }
-            for (Offering offering : options) {
-                Course course = catalog.course(offering.courseId());
-                rows.add(new Row(Kind.OPTION, offering.courseId(), new String[]{
-                        "", course == null ? offering.courseTitle() : course.title(),
+            for (TimetableSlot slot : options) {
+                Course course = catalog.course(slot.courseId());
+                rows.add(new Row(Kind.OPTION, slot.courseId(), new String[]{
+                        "", course == null ? slot.courseTitle() : course.title(),
                         course == null ? "-" : String.valueOf(course.creditHours()),
-                        UIUtils.sessionLabel(offering.sessionType()),
-                        UIUtils.titleCase(offering.dayOfWeek()),
-                        UIUtils.timeRange(offering.startTime(), offering.endTime()),
-                        offering.teacherName(), STATUS_OPTION}, false));
+                        UIUtils.sessionLabel(slot.sessionType()),
+                        UIUtils.titleCase(slot.dayOfWeek()),
+                        UIUtils.timeRange(slot.startTime(), slot.endTime()),
+                        slot.teacherName(), STATUS_OPTION}, false));
             }
         }
         model.fireTableDataChanged();
@@ -247,7 +260,9 @@ public final class CourseListPanel extends JPanel {
 
     private static String[] cells(String first) {
         String[] cells = new String[COLUMNS.length];
-        java.util.Arrays.fill(cells, "");
+        for (int i = 0; i < cells.length; i++) {
+            cells[i] = "";
+        }
         cells[0] = first;
         return cells;
     }
@@ -293,7 +308,6 @@ public final class CourseListPanel extends JPanel {
         }
     }
 
-    /** Paints header and info rows across the full table width. */
     private final class ListTable extends JTable {
         @Override
         protected void paintComponent(Graphics graphics) {
@@ -407,7 +421,6 @@ public final class CourseListPanel extends JPanel {
         }
     }
 
-    /** Small trash-can icon drawn with Java2D; red while hovered. */
     private static final class TrashIcon implements Icon {
         private static final int SIZE = 14;
         private final boolean hover;
@@ -423,14 +436,11 @@ public final class CourseListPanel extends JPanel {
             g.setColor(hover ? new Color(248, 113, 113) : UIUtils.MUTED);
             g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.translate(x, y);
-            // lid and handle
             g.drawLine(1, 3, 13, 3);
             g.drawLine(5, 3, 5, 1);
             g.drawLine(5, 1, 9, 1);
             g.drawLine(9, 1, 9, 3);
-            // can body
             g.drawRoundRect(3, 3, 8, 10, 2, 2);
-            // ribs
             g.drawLine(6, 6, 6, 10);
             g.drawLine(8, 6, 8, 10);
             g.dispose();

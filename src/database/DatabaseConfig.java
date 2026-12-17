@@ -1,14 +1,16 @@
 package database;
 
+import datastructures.HashMap;
+
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Properties;
 
 public final class DatabaseConfig {
     private static final String DEFAULT_URL =
-            "jdbc:mysql://localhost:3306/comsats_timetable"
+            "jdbc:mysql://localhost:3306/university_timetable"
                     + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
 
     private static final String FILE_NAME = "database.properties";
@@ -26,38 +28,43 @@ public final class DatabaseConfig {
     }
 
     public static DatabaseConfig load() {
-        Properties properties = new Properties();
         Path file = findPropertiesFile();
-        if (file != null) {
-            try (InputStream input = Files.newInputStream(file)) {
-                properties.load(input);
-            } catch (IOException ex) {
-                throw new IllegalStateException("Could not read " + file + ": " + ex.getMessage(), ex);
-            }
-        }
+        HashMap<String, String> properties = file == null ? new HashMap<>() : readProperties(file);
 
         String url = firstNonBlank(
                 System.getenv("DB_URL"),
-                properties.getProperty("db.url"),
+                properties.get("db.url"),
                 DEFAULT_URL);
         String user = firstNonBlank(
                 System.getenv("DB_USER"),
-                properties.getProperty("db.user"),
+                properties.get("db.user"),
                 "");
         String password = firstNonBlank(
                 System.getenv("DB_PASSWORD"),
-                properties.getProperty("db.password"),
+                properties.get("db.password"),
                 "");
         return new DatabaseConfig(url, user, password,
                 file == null ? "not found (using defaults)" : file.toAbsolutePath().toString());
     }
 
-    /**
-     * Looks for database.properties: an explicit path (-Ddatabase.properties or
-     * DB_PROPERTIES), then the working directory and its parents, then the
-     * folders above the compiled classes (so running from out/ still finds the
-     * project's file), then ~/.comsats-timetable.
-     */
+    private static HashMap<String, String> readProperties(Path file) {
+        HashMap<String, String> properties = new HashMap<>();
+        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                int equals = line.indexOf('=');
+                if (line.isEmpty() || line.startsWith("#") || line.startsWith("!") || equals < 0) {
+                    continue;
+                }
+                properties.put(line.substring(0, equals).trim(), line.substring(equals + 1).trim());
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not read " + file + ": " + ex.getMessage(), ex);
+        }
+        return properties;
+    }
+
     private static Path findPropertiesFile() {
         String explicit = System.getProperty(FILE_NAME, System.getenv("DB_PROPERTIES"));
         if (explicit != null && !explicit.isBlank()) {
@@ -76,7 +83,6 @@ public final class DatabaseConfig {
                 return fromClasses;
             }
         } catch (Exception ignored) {
-            // code location unavailable; fall through
         }
         Path userPath = Path.of(System.getProperty("user.home"), ".comsats-timetable", FILE_NAME);
         return Files.isRegularFile(userPath) ? userPath : null;
@@ -113,7 +119,6 @@ public final class DatabaseConfig {
         return password;
     }
 
-    /** Where the settings came from, for error messages. */
     public String source() {
         return source;
     }

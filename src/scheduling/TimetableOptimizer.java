@@ -1,282 +1,244 @@
 package scheduling;
 
-import model.CourseSessionRequirement;
+import datastructures.ArrayList;
+import datastructures.HashMap;
+import datastructures.HashSet;
+import model.LabTheory;
 import model.OptimizationResult;
-import model.Offering;
 import model.ScheduleMetrics;
-import model.Section;
 import model.Timetable;
-import model.TimetableCandidate;
 import model.TimetableItem;
+import model.TimetableSlot;
 
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
-/**
- * Backtracking search for the most compact clash-free timetable. All sessions of
- * a course come from one bundle (one section and elective group), the way a
- * student registers for a class. Compact means
- * fewest days, smallest gaps and earliest ("left-aligned") slots, as scored by
- * {@link ScheduleScorer}. If no clash-free timetable exists, a greedy
- * best-effort timetable with the fewest clashes is returned instead.
- */
 public final class TimetableOptimizer {
-    private final List<Offering> candidates;
-    private final List<Offering> locked;
+    private static final ArrayList<TimetableSlot> NONE = new ArrayList<>(1);
 
-    public TimetableOptimizer(List<Offering> candidates, List<Offering> locked) {
-        this.candidates = List.copyOf(candidates);
-        this.locked = List.copyOf(locked);
+    private final ArrayList<TimetableSlot> candidates;
+    private final ArrayList<TimetableSlot> busySlots;
+
+    public TimetableOptimizer(ArrayList<TimetableSlot> candidates,
+                              ArrayList<TimetableSlot> busySlots) {
+        this.candidates = candidates.copy();
+        this.busySlots = busySlots.copy();
     }
 
-    public OptimizationResult optimize(Section section,
-                                       List<CourseSessionRequirement> requirements,
-                                       int maxCandidates,
+    public OptimizationResult optimize(int studentSemester, ArrayList<LabTheory> labTheories,
                                        int maxNodes) {
-        List<Task> tasks = buildTasks(requirements);
-        Map<Long, List<Offering>> byRequirement = new HashMap<>();
-        for (Offering offering : candidates) {
-            byRequirement.computeIfAbsent(offering.requirementId(),
-                    ignored -> new ArrayList<>()).add(offering);
+        ArrayList<Task> tasks = buildTasks(labTheories);
+        HashMap<Integer, ArrayList<TimetableSlot>> byLabTheory = new HashMap<>();
+        for (TimetableSlot slot : candidates) {
+            ArrayList<TimetableSlot> list = byLabTheory.get(slot.labTheoryId());
+            if (list == null) {
+                list = new ArrayList<>();
+                byLabTheory.put(slot.labTheoryId(), list);
+            }
+            list.add(slot);
         }
 
-        SearchState state = new SearchState(
-                section, tasks, byRequirement, Math.max(1, maxCandidates),
-                Math.max(100, maxNodes));
-        state.recurse();
-
-        List<TimetableCandidate> ranked = new ArrayList<>(state.candidates);
-        ranked.sort(Comparator.comparingDouble(
-                candidate -> candidate.metrics().score()));
-        if (!ranked.isEmpty()) {
-            return new OptimizationResult(List.copyOf(ranked), List.of(),
-                    state.searchBudgetReached, state.nodesVisited, true);
+        Search search = new Search(studentSemester, tasks, byLabTheory, Math.max(100, maxNodes));
+        search.recurse();
+        if (search.best != null) {
+            return new OptimizationResult(search.best, search.bestMetrics, true, null);
         }
 
-        TimetableCandidate fallback = bestEffort(tasks, byRequirement);
-        List<String> diagnostics = new ArrayList<>();
-        diagnostics.add("No clash-free timetable exists for this selection;"
-                + " clashing classes are shown in red.");
-        int missing = tasks.size() - fallback.timetable().items().size();
+        ArrayList<TimetableItem> fallback = bestEffort(tasks, byLabTheory);
+        String problem = "No clash-free timetable exists for this selection;"
+                + " clashing classes are shown in red.";
+        int missing = tasks.size() - fallback.size();
         if (missing > 0) {
-            diagnostics.add(missing + " session(s) have no offering and could not be placed.");
+            problem += " " + missing + " class(es) have no slot and could not be placed.";
         }
-        return new OptimizationResult(List.of(fallback), List.copyOf(diagnostics),
-                state.searchBudgetReached, state.nodesVisited, false);
+        return new OptimizationResult(new Timetable(fallback),
+                ScheduleScorer.score(fallback), false, problem);
     }
 
-    private TimetableCandidate bestEffort(List<Task> tasks,
-                                          Map<Long, List<Offering>> byRequirement) {
-        List<Task> ordered = new ArrayList<>(tasks);
-        ordered.sort(Comparator.comparingInt(task ->
-                byRequirement.getOrDefault(task.requirementId(), List.of()).size()));
-        List<TimetableItem> items = new ArrayList<>();
-        Set<Long> used = new HashSet<>();
-        Map<Long, String> bundleByCourse = new HashMap<>();
+    private ArrayList<TimetableItem> bestEffort(ArrayList<Task> tasks,
+                                                HashMap<Integer, ArrayList<TimetableSlot>> byLabTheory) {
+        ArrayList<Task> ordered = tasks.copy();
+        ordered.sort(new Comparator<Task>() {
+            @Override
+            public int compare(Task a, Task b) {
+                return Integer.compare(byLabTheory.getOrDefault(a.labTheoryId(), NONE).size(),
+                        byLabTheory.getOrDefault(b.labTheoryId(), NONE).size());
+            }
+        });
+        ArrayList<TimetableItem> items = new ArrayList<>();
+        HashSet<Integer> used = new HashSet<>();
+        HashMap<Integer, String> sectionByCourse = new HashMap<>();
         for (Task task : ordered) {
-            Offering best = null;
+            TimetableSlot best = null;
             double bestCost = Double.MAX_VALUE;
-            String bundle = bundleByCourse.get(task.courseId());
-            for (Offering offering : byRequirement.getOrDefault(
-                    task.requirementId(), List.of())) {
-                if (offering.courseId() != task.courseId()
-                        || used.contains(offering.id())
-                        || (bundle != null && !bundle.equals(offering.bundleKey()))) {
+            String section = sectionByCourse.get(task.courseId());
+            for (TimetableSlot slot : byLabTheory.getOrDefault(task.labTheoryId(), NONE)) {
+                if (used.contains(slot.id())
+                        || (section != null && !section.equals(slot.sectionName()))) {
                     continue;
                 }
                 int clashes = 0;
                 for (TimetableItem item : items) {
-                    if (ConflictDetector.overlaps(offering, item.offering())) {
+                    if (ConflictDetector.overlaps(slot, item.slot())) {
                         clashes++;
                     }
                 }
-                for (Offering allocation : locked) {
-                    if (ConflictDetector.conflicts(offering, allocation)) {
+                for (TimetableSlot busy : busySlots) {
+                    if (ConflictDetector.teacherClash(slot, busy)) {
                         clashes++;
                     }
                 }
-                List<TimetableItem> trial = new ArrayList<>(items);
-                trial.add(new TimetableItem(offering, task.courseId(),
-                        task.requirementId(), task.occurrenceIndex()));
-                double cost = clashes * 1_000_000.0
-                        + ScheduleScorer.score(trial).score();
+                ArrayList<TimetableItem> trial = items.copy();
+                trial.add(new TimetableItem(slot, task.occurrence()));
+                double cost = clashes * 1_000_000.0 + ScheduleScorer.score(trial).score();
                 if (cost < bestCost) {
                     bestCost = cost;
-                    best = offering;
+                    best = slot;
                 }
             }
             if (best != null) {
                 used.add(best.id());
-                bundleByCourse.putIfAbsent(task.courseId(), best.bundleKey());
-                items.add(new TimetableItem(best, task.courseId(),
-                        task.requirementId(), task.occurrenceIndex()));
+                if (!sectionByCourse.containsKey(task.courseId())) {
+                    sectionByCourse.put(task.courseId(), best.sectionName());
+                }
+                items.add(new TimetableItem(best, task.occurrence()));
             }
         }
-        ScheduleMetrics metrics = ScheduleScorer.score(items);
-        return new TimetableCandidate(new Timetable(metrics.score(), items), metrics);
+        return items;
     }
 
-    private List<Task> buildTasks(List<CourseSessionRequirement> requirements) {
-        List<Task> tasks = new ArrayList<>();
-        for (CourseSessionRequirement requirement : requirements) {
-            for (int occurrence = 1;
-                 occurrence <= requirement.requiredSessions();
-                 occurrence++) {
-                tasks.add(new Task(
-                        requirement.courseId(),
-                        requirement.id(),
-                        occurrence));
+    private static ArrayList<Task> buildTasks(ArrayList<LabTheory> labTheories) {
+        ArrayList<Task> tasks = new ArrayList<>();
+        for (LabTheory labTheory : labTheories) {
+            for (int occurrence = 1; occurrence <= labTheory.sessionsPerWeek(); occurrence++) {
+                tasks.add(new Task(labTheory.courseId(), labTheory.id(), occurrence));
             }
         }
         return tasks;
     }
 
-    private final class SearchState {
-        private final Section section;
-        private final List<Task> tasks;
-        private final Map<Long, List<Offering>> byRequirement;
-        private final int maxCandidates;
+    private final class Search {
+        private final int studentSemester;
+        private final ArrayList<Task> tasks;
+        private final HashMap<Integer, ArrayList<TimetableSlot>> byLabTheory;
         private final int maxNodes;
-        private final List<TimetableCandidate> candidates = new ArrayList<>();
-        private final Set<String> signatures = new HashSet<>();
-        private final Map<Task, Offering> assignment = new HashMap<>();
-        private final Set<Long> usedOfferingIds = new HashSet<>();
-        private final List<Offering> selected = new ArrayList<>();
+        private final TimetableSlot[] assigned;
+        private final HashSet<Integer> usedSlotIds = new HashSet<>();
+        private final ArrayList<TimetableSlot> chosen = new ArrayList<>();
+        private int assignedCount;
         private int nodesVisited;
-        private boolean searchBudgetReached;
+        private boolean budgetReached;
+        private Timetable best;
+        private ScheduleMetrics bestMetrics;
 
-        private SearchState(Section section, List<Task> tasks,
-                            Map<Long, List<Offering>> byRequirement,
-                            int maxCandidates, int maxNodes) {
-            this.section = section;
+        private Search(int studentSemester, ArrayList<Task> tasks,
+                       HashMap<Integer, ArrayList<TimetableSlot>> byLabTheory, int maxNodes) {
+            this.studentSemester = studentSemester;
             this.tasks = tasks;
-            this.byRequirement = byRequirement;
-            this.maxCandidates = maxCandidates;
+            this.byLabTheory = byLabTheory;
             this.maxNodes = maxNodes;
+            this.assigned = new TimetableSlot[tasks.size()];
         }
 
         private void recurse() {
             nodesVisited++;
             if (nodesVisited > maxNodes) {
-                searchBudgetReached = true;
+                budgetReached = true;
                 return;
             }
-            if (assignment.size() == tasks.size()) {
-                recordCandidate();
+            if (assignedCount == tasks.size()) {
+                recordComplete();
                 return;
             }
 
-            Task chosen = null;
-            List<Offering> chosenCompatible = null;
-            int fewest = Integer.MAX_VALUE;
-            for (Task task : tasks) {
-                if (assignment.containsKey(task)) {
+            int chosenTask = -1;
+            ArrayList<TimetableSlot> chosenCompatible = null;
+            for (int i = 0; i < tasks.size(); i++) {
+                if (assigned[i] != null) {
                     continue;
                 }
-                List<Offering> compatible = compatibleFor(task);
+                ArrayList<TimetableSlot> compatible = compatibleFor(i);
                 if (compatible.isEmpty()) {
-                    // Dead end: this task can no longer be placed.
                     return;
                 }
-                if (compatible.size() < fewest) {
-                    fewest = compatible.size();
-                    chosen = task;
+                if (chosenCompatible == null || compatible.size() < chosenCompatible.size()) {
+                    chosenTask = i;
                     chosenCompatible = compatible;
                 }
             }
 
-            if (chosen == null) {
-                return;
-            }
-            // Try earlier slots first so good candidates are found quickly.
-            chosenCompatible.sort(Comparator
-                    .comparing(Offering::startTime)
-                    .thenComparing(Offering::dayOfWeek));
-            for (Offering offering : chosenCompatible) {
-                assignment.put(chosen, offering);
-                selected.add(offering);
-                usedOfferingIds.add(offering.id());
+            chosenCompatible.sort(new Comparator<TimetableSlot>() {
+                @Override
+                public int compare(TimetableSlot a, TimetableSlot b) {
+                    int byStart = a.startTime().compareTo(b.startTime());
+                    if (byStart != 0) {
+                        return byStart;
+                    }
+                    return a.dayOfWeek().compareTo(b.dayOfWeek());
+                }
+            });
+            for (TimetableSlot slot : chosenCompatible) {
+                assigned[chosenTask] = slot;
+                assignedCount++;
+                chosen.add(slot);
+                usedSlotIds.add(slot.id());
                 recurse();
-                usedOfferingIds.remove(offering.id());
-                selected.remove(selected.size() - 1);
-                assignment.remove(chosen);
-                if (searchBudgetReached) {
+                usedSlotIds.remove(slot.id());
+                chosen.removeLast();
+                assignedCount--;
+                assigned[chosenTask] = null;
+                if (budgetReached) {
                     return;
                 }
             }
         }
 
-        private List<Offering> compatibleFor(Task task) {
-            String bundle = null;
-            long lowerId = Long.MIN_VALUE;
-            long upperId = Long.MAX_VALUE;
-            for (Map.Entry<Task, Offering> entry : assignment.entrySet()) {
-                Task other = entry.getKey();
-                if (other.courseId() != task.courseId()) {
+        private ArrayList<TimetableSlot> compatibleFor(int taskIndex) {
+            Task task = tasks.get(taskIndex);
+            String section = null;
+            int lowerId = Integer.MIN_VALUE;
+            int upperId = Integer.MAX_VALUE;
+            for (int i = 0; i < tasks.size(); i++) {
+                Task other = tasks.get(i);
+                if (assigned[i] == null || other.courseId() != task.courseId()) {
                     continue;
                 }
-                bundle = entry.getValue().bundleKey();
-                if (other.requirementId() == task.requirementId()) {
-                    // Occurrences of one requirement are interchangeable: keep them in
-                    // id order so each combination is searched only once.
-                    long id = entry.getValue().id();
-                    if (other.occurrenceIndex() < task.occurrenceIndex()) {
+                section = assigned[i].sectionName();
+                if (other.labTheoryId() == task.labTheoryId()) {
+                    int id = assigned[i].id();
+                    if (other.occurrence() < task.occurrence()) {
                         lowerId = Math.max(lowerId, id);
                     } else {
                         upperId = Math.min(upperId, id);
                     }
                 }
             }
-            List<Offering> compatible = new ArrayList<>();
-            for (Offering offering : byRequirement.getOrDefault(
-                    task.requirementId(), List.of())) {
-                if (offering.courseId() != task.courseId()
-                        || usedOfferingIds.contains(offering.id())
-                        || offering.id() <= lowerId || offering.id() >= upperId
-                        || (bundle != null && !bundle.equals(offering.bundleKey()))) {
+            ArrayList<TimetableSlot> compatible = new ArrayList<>();
+            for (TimetableSlot slot : byLabTheory.getOrDefault(task.labTheoryId(), NONE)) {
+                if (usedSlotIds.contains(slot.id())
+                        || slot.id() <= lowerId || slot.id() >= upperId
+                        || (section != null && !section.equals(slot.sectionName()))) {
                     continue;
                 }
-                if (ConstraintValidator.isCompatible(
-                        offering, selected, locked, section)) {
-                    compatible.add(offering);
+                if (ConstraintValidator.isCompatible(slot, chosen, busySlots, studentSemester)) {
+                    compatible.add(slot);
                 }
             }
             return compatible;
         }
 
-        private void recordCandidate() {
-            List<TimetableItem> items = new ArrayList<>();
-            for (Task task : tasks) {
-                Offering offering = assignment.get(task);
-                items.add(new TimetableItem(
-                        offering, task.courseId(),
-                        task.requirementId(), task.occurrenceIndex()));
-            }
-            String signature = items.stream()
-                    .map(item -> item.offering().id())
-                    .sorted()
-                    .map(String::valueOf)
-                    .reduce((left, right) -> left + "," + right)
-                    .orElse("");
-            if (!signatures.add(signature)) {
-                return;
+        private void recordComplete() {
+            ArrayList<TimetableItem> items = new ArrayList<>(tasks.size());
+            for (int i = 0; i < tasks.size(); i++) {
+                items.add(new TimetableItem(assigned[i], tasks.get(i).occurrence()));
             }
             ScheduleMetrics metrics = ScheduleScorer.score(items);
-            Timetable timetable = new Timetable(metrics.score(), items);
-            candidates.add(new TimetableCandidate(timetable, metrics));
-            candidates.sort(Comparator.comparingDouble(
-                    candidate -> candidate.metrics().score()));
-            if (candidates.size() > maxCandidates) {
-                candidates.remove(candidates.size() - 1);
+            if (bestMetrics == null || metrics.score() < bestMetrics.score()) {
+                best = new Timetable(items);
+                bestMetrics = metrics;
             }
         }
     }
 
-    private record Task(long courseId, long requirementId, int occurrenceIndex) {
+    private record Task(int courseId, int labTheoryId, int occurrence) {
     }
 }

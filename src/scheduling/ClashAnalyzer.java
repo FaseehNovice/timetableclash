@@ -1,40 +1,44 @@
 package scheduling;
 
+import datastructures.ArrayList;
+import datastructures.HashMap;
 import model.TimetableItem;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-/** Finds sessions in a timetable that overlap each other (student clashes). */
 public final class ClashAnalyzer {
     private ClashAnalyzer() {
     }
 
-    /** Maps every clashing session to the sessions it overlaps. */
-    public static Map<TimetableItem, List<TimetableItem>> findClashes(
-            List<TimetableItem> items) {
-        Map<TimetableItem, List<TimetableItem>> clashes = new LinkedHashMap<>();
+    public static HashMap<TimetableItem, ArrayList<TimetableItem>> findClashes(
+            ArrayList<TimetableItem> items) {
+        HashMap<TimetableItem, ArrayList<TimetableItem>> clashes = new HashMap<>();
         for (int i = 0; i < items.size(); i++) {
             for (int j = i + 1; j < items.size(); j++) {
                 TimetableItem left = items.get(i);
                 TimetableItem right = items.get(j);
-                if (ConflictDetector.overlaps(left.offering(), right.offering())) {
-                    clashes.computeIfAbsent(left, ignored -> new ArrayList<>()).add(right);
-                    clashes.computeIfAbsent(right, ignored -> new ArrayList<>()).add(left);
+                if (ConflictDetector.overlaps(left.slot(), right.slot())) {
+                    listFor(clashes, left).add(right);
+                    listFor(clashes, right).add(left);
                 }
             }
         }
         return clashes;
     }
 
-    public static List<TimetableItem> clashesWith(TimetableItem item,
-                                                  List<TimetableItem> items) {
-        List<TimetableItem> result = new ArrayList<>();
+    private static ArrayList<TimetableItem> listFor(
+            HashMap<TimetableItem, ArrayList<TimetableItem>> clashes, TimetableItem item) {
+        ArrayList<TimetableItem> list = clashes.get(item);
+        if (list == null) {
+            list = new ArrayList<>(2);
+            clashes.put(item, list);
+        }
+        return list;
+    }
+
+    public static ArrayList<TimetableItem> clashesWith(TimetableItem item,
+                                                       ArrayList<TimetableItem> items) {
+        ArrayList<TimetableItem> result = new ArrayList<>();
         for (TimetableItem other : items) {
-            if (!other.equals(item)
-                    && ConflictDetector.overlaps(item.offering(), other.offering())) {
+            if (!other.equals(item) && ConflictDetector.overlaps(item.slot(), other.slot())) {
                 result.add(other);
             }
         }

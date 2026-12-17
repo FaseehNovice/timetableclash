@@ -1,31 +1,23 @@
 package service;
 
 import data.TimetableRepository;
-import model.AcademicScheme;
+import datastructures.ArrayList;
+import datastructures.HashMap;
+import datastructures.HashSet;
 import model.Course;
 import model.CourseCatalog;
-import model.CourseSessionRequirement;
-import model.Offering;
+import model.Intake;
+import model.LabTheory;
 import model.OptimizationResult;
-import model.Section;
 import model.Timetable;
-import model.TimetableCandidate;
+import model.TimetableSlot;
 import scheduling.ScheduleScorer;
 import scheduling.TimetableOptimizer;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.Comparator;
 
-/** Loads course catalogs and produces optimal timetables. */
 public final class TimetableService {
-    private static final int MAX_CANDIDATES = 5;
     private static final int MAX_SEARCH_NODES = 50_000;
 
     private final TimetableRepository repository;
@@ -38,110 +30,114 @@ public final class TimetableService {
         return repository.sourceName();
     }
 
-    public List<AcademicScheme> getAllSchemes() throws SQLException {
-        return repository.findAllSchemes();
+    public ArrayList<Intake> getIntakes() throws SQLException {
+        return repository.findIntakes();
     }
 
-    /** Loads the courses of a scheme that have at least one offering. */
-    public CourseCatalog loadCatalog(AcademicScheme scheme) throws SQLException {
-        Section section = repository.findDefaultSection(scheme.id());
-        if (section == null) {
-            throw new SQLException("No active section exists for "
-                    + scheme.admissionBatch() + ".");
+    public CourseCatalog loadCatalog(Intake intake) throws SQLException {
+        ArrayList<Course> courses = repository.findCourses(intake);
+        HashSet<Integer> ownCourseIds = new HashSet<>();
+        for (Course course : courses) {
+            ownCourseIds.add(course.id());
         }
-        List<Course> courses = new ArrayList<>(
-                repository.findCourses(scheme.id(), section.semesterId()));
-        // Courses of earlier semesters can be taken too (repeats and catch-ups).
-        Set<Long> ownCourseIds = courses.stream().map(Course::id).collect(Collectors.toSet());
-        repository.findEarlierCourses(section.id()).stream()
-                .filter(course -> !ownCourseIds.contains(course.id()))
-                .forEach(courses::add);
-        List<Long> courseIds = courses.stream().map(Course::id).toList();
-        List<Offering> offerings = courseIds.isEmpty() ? List.of()
-                : withoutDuplicateBundles(repository.findCandidateOfferings(
-                        section.id(), scheme.id(), courseIds));
-        Set<Long> offered = offerings.stream()
-                .map(Offering::courseId)
-                .collect(Collectors.toSet());
-        List<Course> offeredCourses = courses.stream()
-                .filter(course -> offered.contains(course.id()))
-                .toList();
-        List<CourseSessionRequirement> requirements = repository.findRequirements(
-                offeredCourses.stream().map(Course::id).toList());
-        List<Offering> locked = withoutCombinedClasses(
-                repository.findExistingAllocations(section.id()), offerings);
-        return new CourseCatalog(scheme, section, offeredCourses, requirements,
-                offerings, locked);
+        for (Course course : repository.findEarlierCourses(intake)) {
+            if (!ownCourseIds.contains(course.id())) {
+                courses.add(course);
+            }
+        }
+        ArrayList<Integer> courseIds = new ArrayList<>();
+        for (Course course : courses) {
+            courseIds.add(course.id());
+        }
+        ArrayList<TimetableSlot> slots =
+                withoutDuplicateSections(repository.findSlots(intake, courseIds));
+
+        HashSet<Integer> offered = new HashSet<>();
+        for (TimetableSlot slot : slots) {
+            offered.add(slot.courseId());
+        }
+        ArrayList<Course> offeredCourses = new ArrayList<>();
+        ArrayList<Integer> offeredIds = new ArrayList<>();
+        for (Course course : courses) {
+            if (offered.contains(course.id())) {
+                offeredCourses.add(course);
+                offeredIds.add(course.id());
+            }
+        }
+        ArrayList<LabTheory> labTheories = repository.findLabTheory(offeredIds);
+        ArrayList<TimetableSlot> busy =
+                withoutCombinedClasses(repository.findBusySlots(intake), slots);
+        return new CourseCatalog(intake, offeredCourses, labTheories, slots, busy);
     }
 
-    public OptimizationResult optimize(CourseCatalog catalog,
-                                       Collection<Long> selectedCourseIds) {
-        Set<Long> selected = new HashSet<>(selectedCourseIds);
-        if (selected.isEmpty()) {
-            Timetable empty = new Timetable(0, List.of());
-            return new OptimizationResult(
-                    List.of(new TimetableCandidate(empty, ScheduleScorer.score(List.of()))),
-                    List.of(), false, 0, true);
+    public OptimizationResult optimize(CourseCatalog catalog, HashSet<Integer> selectedCourseIds) {
+        if (selectedCourseIds.isEmpty()) {
+            Timetable empty = Timetable.empty();
+            return new OptimizationResult(empty, ScheduleScorer.score(empty.items()), true, null);
         }
-        List<CourseSessionRequirement> requirements = catalog.requirements().stream()
-                .filter(requirement -> selected.contains(requirement.courseId()))
-                .toList();
-        List<Offering> candidates = catalog.offerings().stream()
-                .filter(offering -> selected.contains(offering.courseId()))
-                .toList();
-        return new TimetableOptimizer(candidates, catalog.lockedAllocations())
-                .optimize(catalog.section(), requirements,
-                        MAX_CANDIDATES, MAX_SEARCH_NODES);
+        ArrayList<LabTheory> labTheories = new ArrayList<>();
+        for (LabTheory labTheory : catalog.labTheories()) {
+            if (selectedCourseIds.contains(labTheory.courseId())) {
+                labTheories.add(labTheory);
+            }
+        }
+        ArrayList<TimetableSlot> candidates = new ArrayList<>();
+        for (TimetableSlot slot : catalog.slots()) {
+            if (selectedCourseIds.contains(slot.courseId())) {
+                candidates.add(slot);
+            }
+        }
+        return new TimetableOptimizer(candidates, catalog.busySlots())
+                .optimize(catalog.intake().currentSemester(), labTheories, MAX_SEARCH_NODES);
     }
 
-    /**
-     * Sections often share a combined class (same teacher and time). Such a
-     * bundle offers the student nothing new, so only the first one (the student's
-     * own section, as the repository orders them) is kept.
-     */
-    static List<Offering> withoutDuplicateBundles(List<Offering> offerings) {
-        Map<String, List<Offering>> bundles = new LinkedHashMap<>();
-        for (Offering offering : offerings) {
-            bundles.computeIfAbsent(offering.courseId() + "#" + offering.bundleKey(),
-                    ignored -> new ArrayList<>()).add(offering);
+    static ArrayList<TimetableSlot> withoutDuplicateSections(ArrayList<TimetableSlot> slots) {
+        HashMap<String, ArrayList<TimetableSlot>> sections = new HashMap<>();
+        for (TimetableSlot slot : slots) {
+            String key = slot.courseId() + "#" + slot.sectionName();
+            ArrayList<TimetableSlot> section = sections.get(key);
+            if (section == null) {
+                section = new ArrayList<>();
+                sections.put(key, section);
+            }
+            section.add(slot);
         }
-        Set<String> seen = new HashSet<>();
-        List<Offering> kept = new ArrayList<>();
-        for (List<Offering> bundle : bundles.values()) {
-            String signature = bundle.get(0).courseId() + "|" + bundle.stream()
-                    .map(o -> o.requirementId() + "," + o.dayOfWeek() + ","
-                            + o.startTime() + "," + o.endTime() + ","
-                            + o.teacherId())
-                    .sorted()
-                    .collect(Collectors.joining(";"));
+        HashSet<String> seen = new HashSet<>();
+        ArrayList<TimetableSlot> kept = new ArrayList<>();
+        for (ArrayList<TimetableSlot> section : sections.values()) {
+            ArrayList<String> classes = new ArrayList<>();
+            for (TimetableSlot slot : section) {
+                classes.add(slot.labTheoryId() + "," + slot.dayOfWeek() + ","
+                        + slot.startTime() + "," + slot.endTime() + "," + slot.teacherId());
+            }
+            classes.sort(Comparator.naturalOrder());
+            String signature = section.get(0).courseId() + "|" + String.join(";", classes);
             if (seen.add(signature)) {
-                kept.addAll(bundle);
+                kept.addAll(section);
             }
         }
         return kept;
     }
 
-    /**
-     * Other semesters' classes block a teacher, except when they are the very same
-     * combined class as one of the candidates.
-     */
-    static List<Offering> withoutCombinedClasses(List<Offering> locked,
-                                                  List<Offering> candidates) {
-        Set<String> shared = new HashSet<>();
-        for (Offering candidate : candidates) {
-            String time = candidate.dayOfWeek() + "," + candidate.startTime()
-                    + "," + candidate.endTime();
-            shared.add("T" + candidate.teacherId() + "," + time);
+    static ArrayList<TimetableSlot> withoutCombinedClasses(ArrayList<TimetableSlot> busy,
+                                                           ArrayList<TimetableSlot> candidates) {
+        HashSet<String> shared = new HashSet<>();
+        HashSet<Integer> candidateIds = new HashSet<>();
+        for (TimetableSlot candidate : candidates) {
+            shared.add(teacherTime(candidate));
+            candidateIds.add(candidate.id());
         }
-        Set<Long> candidateIds = candidates.stream().map(Offering::id)
-                .collect(Collectors.toSet());
-        return locked.stream().filter(allocation -> {
-            if (candidateIds.contains(allocation.id())) {
-                return false;
+        ArrayList<TimetableSlot> kept = new ArrayList<>();
+        for (TimetableSlot slot : busy) {
+            if (!candidateIds.contains(slot.id()) && !shared.contains(teacherTime(slot))) {
+                kept.add(slot);
             }
-            String time = allocation.dayOfWeek() + "," + allocation.startTime()
-                    + "," + allocation.endTime();
-            return !shared.contains("T" + allocation.teacherId() + "," + time);
-        }).toList();
+        }
+        return kept;
+    }
+
+    private static String teacherTime(TimetableSlot slot) {
+        return slot.teacherId() + "," + slot.dayOfWeek() + "," + slot.startTime()
+                + "," + slot.endTime();
     }
 }

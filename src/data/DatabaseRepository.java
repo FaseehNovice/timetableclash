@@ -2,27 +2,25 @@ package data;
 
 import database.CourseDAO;
 import database.DatabaseConnection;
-import database.OfferingDAO;
-import database.ProgramDAO;
-import model.AcademicScheme;
+import database.IntakeDAO;
+import database.TimetableSlotDAO;
+import datastructures.ArrayList;
 import model.Course;
-import model.CourseSessionRequirement;
-import model.Offering;
-import model.Section;
+import model.Intake;
+import model.LabTheory;
+import model.TimetableSlot;
 
 import java.sql.SQLException;
-import java.util.List;
 
-/** Repository backed by the COMSATS MySQL database. */
 public final class DatabaseRepository implements TimetableRepository {
-    private final ProgramDAO programDAO;
+    private final IntakeDAO intakeDAO;
     private final CourseDAO courseDAO;
-    private final OfferingDAO offeringDAO;
+    private final TimetableSlotDAO slotDAO;
 
     public DatabaseRepository(DatabaseConnection connection) {
-        programDAO = new ProgramDAO(connection);
+        intakeDAO = new IntakeDAO(connection);
         courseDAO = new CourseDAO(connection);
-        offeringDAO = new OfferingDAO(connection);
+        slotDAO = new TimetableSlotDAO(connection);
     }
 
     @Override
@@ -31,42 +29,33 @@ public final class DatabaseRepository implements TimetableRepository {
     }
 
     @Override
-    public List<AcademicScheme> findAllSchemes() throws SQLException {
-        return programDAO.findAllSchemes();
+    public ArrayList<Intake> findIntakes() throws SQLException {
+        return intakeDAO.findAll();
     }
 
     @Override
-    public Section findDefaultSection(long schemeId) throws SQLException {
-        return programDAO.findDefaultSection(schemeId);
+    public ArrayList<Course> findCourses(Intake intake) throws SQLException {
+        return courseDAO.findCourses(intake);
     }
 
     @Override
-    public List<Course> findCourses(long schemeId, long semesterId)
+    public ArrayList<Course> findEarlierCourses(Intake intake) throws SQLException {
+        return courseDAO.findEarlierCourses(intake);
+    }
+
+    @Override
+    public ArrayList<LabTheory> findLabTheory(ArrayList<Integer> courseIds) throws SQLException {
+        return courseDAO.findLabTheory(courseIds);
+    }
+
+    @Override
+    public ArrayList<TimetableSlot> findSlots(Intake intake, ArrayList<Integer> courseIds)
             throws SQLException {
-        return courseDAO.findCourses(schemeId, semesterId);
+        return slotDAO.findSlots(intake, courseIds);
     }
 
     @Override
-    public List<Course> findEarlierCourses(long sectionId) throws SQLException {
-        return courseDAO.findEarlierCourses(sectionId);
-    }
-
-    @Override
-    public List<CourseSessionRequirement> findRequirements(List<Long> courseIds)
-            throws SQLException {
-        return courseDAO.findRequirements(courseIds);
-    }
-
-    @Override
-    public List<Offering> findCandidateOfferings(long sectionId, long schemeId,
-                                                 List<Long> courseIds)
-            throws SQLException {
-        return offeringDAO.findCandidateOfferings(sectionId, schemeId, courseIds);
-    }
-
-    @Override
-    public List<Offering> findExistingAllocations(long sectionId)
-            throws SQLException {
-        return offeringDAO.findExistingAllocations(sectionId);
+    public ArrayList<TimetableSlot> findBusySlots(Intake intake) throws SQLException {
+        return slotDAO.findBusySlots(intake);
     }
 }

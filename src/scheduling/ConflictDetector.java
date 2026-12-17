@@ -1,12 +1,12 @@
 package scheduling;
 
-import model.*;
+import model.TimetableSlot;
 
 public final class ConflictDetector {
     private ConflictDetector() {
     }
 
-    public static boolean overlaps(Offering left, Offering right) {
+    public static boolean overlaps(TimetableSlot left, TimetableSlot right) {
         if (!left.dayOfWeek().equalsIgnoreCase(right.dayOfWeek())) {
             return false;
         }
@@ -14,21 +14,11 @@ public final class ConflictDetector {
                 && right.startTime().isBefore(left.endTime());
     }
 
-    /** The two sessions overlap and need the same teacher. */
-    public static boolean conflicts(Offering left, Offering right) {
+    public static boolean teacherClash(TimetableSlot left, TimetableSlot right) {
         return overlaps(left, right) && sameTeacher(left, right);
     }
 
-    public static String conflictReason(Offering left, Offering right) {
-        if (conflicts(left, right)) {
-            return "Instructor conflict with " + right.courseCode()
-                    + " at " + right.startTime();
-        }
-        return null;
-    }
-
-    /** A teacher not yet assigned ("TBA") is a placeholder, not one person. */
-    private static boolean sameTeacher(Offering left, Offering right) {
+    private static boolean sameTeacher(TimetableSlot left, TimetableSlot right) {
         return left.teacherId() == right.teacherId()
                 && !isUnassigned(left.teacherName());
     }

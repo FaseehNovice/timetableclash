@@ -10,7 +10,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
-/** Flat rounded button. */
 public final class CustomButton extends JButton {
     private final Color hoverColor;
 
@@ -32,7 +31,6 @@ public final class CustomButton extends JButton {
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
     }
 
-    /** A low-emphasis button on the surface color. */
     public static CustomButton secondary(String text) {
         return new CustomButton(text, UIUtils.SURFACE_LIGHT);
     }

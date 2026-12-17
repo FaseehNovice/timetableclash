@@ -1,13 +1,14 @@
 package database;
 
-import model.*;
+import datastructures.ArrayList;
+import model.Course;
+import model.Intake;
+import model.LabTheory;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
 
 public final class CourseDAO {
     private final DatabaseConnection database;
@@ -16,72 +17,56 @@ public final class CourseDAO {
         this.database = database;
     }
 
-    public List<Course> findCourses(long schemeId, long semesterId) throws SQLException {
+    public ArrayList<Course> findCourses(Intake intake) throws SQLException {
         String sql = "SELECT c.course_id, c.course_code, c.course_title, c.credit_hours, "
-                + "c.course_type, c.department, c.description, sc.is_compulsory, "
-                + "sc.course_category FROM courses c "
-                + "JOIN scheme_courses sc ON sc.course_id=c.course_id "
-                + "WHERE sc.scheme_id=? AND sc.semester_id=? AND c.is_active=TRUE "
-                + "ORDER BY sc.is_compulsory DESC, c.course_code";
+                + "cu.is_compulsory FROM courses c "
+                + "JOIN curriculum cu ON cu.course_id=c.course_id "
+                + "WHERE cu.intake_id=? AND cu.semester_number=? "
+                + "ORDER BY cu.is_compulsory DESC, c.course_code";
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setLong(1, schemeId);
-            statement.setLong(2, semesterId);
+            statement.setInt(1, intake.id());
+            statement.setInt(2, intake.currentSemester());
             try (ResultSet result = statement.executeQuery()) {
-                List<Course> courses = new ArrayList<>();
+                ArrayList<Course> courses = new ArrayList<>();
                 while (result.next()) {
                     courses.add(new Course(
-                            result.getLong("course_id"),
+                            result.getInt("course_id"),
                             result.getString("course_code"),
                             result.getString("course_title"),
                             result.getInt("credit_hours"),
-                            result.getString("course_type"),
-                            result.getString("department"),
-                            result.getString("description"),
                             result.getBoolean("is_compulsory"),
-                            result.getString("course_category")));
+                            0));
                 }
                 return courses;
             }
         }
     }
 
-    /**
-     * Courses taught this term to earlier semesters than the given section's, each
-     * tagged with the earliest semester that has it.
-     */
-    public List<Course> findEarlierCourses(long sectionId) throws SQLException {
+    public ArrayList<Course> findEarlierCourses(Intake intake) throws SQLException {
         String sql = "SELECT c.course_id, c.course_code, c.course_title, c.credit_hours, "
-                + "c.course_type, c.department, c.description, "
-                + "MIN(sem.semester_number) AS semester_number "
-                + "FROM course_offerings o "
-                + "JOIN courses c ON c.course_id=o.course_id "
-                + "JOIN sections s ON s.section_id=o.section_id "
-                + "JOIN semesters sem ON sem.semester_id=s.semester_id "
-                + "JOIN sections own ON own.section_id=? "
-                + "JOIN semesters own_sem ON own_sem.semester_id=own.semester_id "
-                + "WHERE sem.semester_number<own_sem.semester_number "
-                + "AND o.status='ACTIVE' AND o.is_locked=FALSE "
-                + "AND s.is_active=TRUE AND c.is_active=TRUE "
-                + "GROUP BY c.course_id, c.course_code, c.course_title, c.credit_hours, "
-                + "c.course_type, c.department, c.description "
+                + "MIN(i.current_semester) AS semester_number "
+                + "FROM timetable_slots ts "
+                + "JOIN lab_theory lt ON lt.lab_theory_id=ts.lab_theory_id "
+                + "JOIN courses c ON c.course_id=lt.course_id "
+                + "JOIN intakes i ON i.intake_id=ts.intake_id "
+                + "JOIN intakes own ON own.intake_id=? "
+                + "WHERE i.program_id=own.program_id "
+                + "AND i.current_semester<own.current_semester "
+                + "GROUP BY c.course_id, c.course_code, c.course_title, c.credit_hours "
                 + "ORDER BY semester_number, c.course_code";
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setLong(1, sectionId);
+            statement.setInt(1, intake.id());
             try (ResultSet result = statement.executeQuery()) {
-                List<Course> courses = new ArrayList<>();
+                ArrayList<Course> courses = new ArrayList<>();
                 while (result.next()) {
-                    Course course = new Course(
-                            result.getLong("course_id"),
+                    courses.add(new Course(
+                            result.getInt("course_id"),
                             result.getString("course_code"),
                             result.getString("course_title"),
                             result.getInt("credit_hours"),
-                            result.getString("course_type"),
-                            result.getString("department"),
-                            result.getString("description"),
-                            false, null);
-                    courses.add(Course.fromEarlierSemester(course,
+                            false,
                             result.getInt("semester_number")));
                 }
                 return courses;
@@ -89,37 +74,31 @@ public final class CourseDAO {
         }
     }
 
-    public List<CourseSessionRequirement> findRequirements(List<Long> courseIds)
-            throws SQLException {
+    public ArrayList<LabTheory> findLabTheory(ArrayList<Integer> courseIds) throws SQLException {
+        ArrayList<LabTheory> labTheories = new ArrayList<>();
         if (courseIds.isEmpty()) {
-            return List.of();
+            return labTheories;
         }
-        String placeholders = String.join(",", java.util.Collections.nCopies(courseIds.size(), "?"));
-        String sql = "SELECT requirement_id, course_id, session_type, duration_minutes, "
-                + "required_sessions "
-                + "FROM course_session_requirements WHERE course_id IN (" + placeholders + ") "
-                + "ORDER BY course_id, requirement_id";
+        String sql = "SELECT lab_theory_id, course_id, session_type, duration_minutes, "
+                + "sessions_per_week FROM lab_theory "
+                + "WHERE course_id IN (" + SqlUtil.placeholders(courseIds.size()) + ") "
+                + "ORDER BY course_id, lab_theory_id";
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             for (int i = 0; i < courseIds.size(); i++) {
-                statement.setLong(i + 1, courseIds.get(i));
+                statement.setInt(i + 1, courseIds.get(i));
             }
             try (ResultSet result = statement.executeQuery()) {
-                List<CourseSessionRequirement> requirements = new ArrayList<>();
                 while (result.next()) {
-                    requirements.add(mapRequirement(result));
+                    labTheories.add(new LabTheory(
+                            result.getInt("lab_theory_id"),
+                            result.getInt("course_id"),
+                            result.getString("session_type"),
+                            result.getInt("duration_minutes"),
+                            result.getInt("sessions_per_week")));
                 }
-                return requirements;
+                return labTheories;
             }
         }
-    }
-
-    private CourseSessionRequirement mapRequirement(ResultSet result) throws SQLException {
-        return new CourseSessionRequirement(
-                result.getLong("requirement_id"),
-                result.getLong("course_id"),
-                result.getString("session_type"),
-                result.getInt("duration_minutes"),
-                result.getInt("required_sessions"));
     }
 }

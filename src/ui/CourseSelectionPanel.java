@@ -1,8 +1,11 @@
 package ui;
 
-import model.AcademicScheme;
+import datastructures.ArrayList;
+import datastructures.HashMap;
+import datastructures.HashSet;
 import model.Course;
 import model.CourseCatalog;
+import model.Intake;
 import ui.components.CourseCard;
 import ui.components.CustomButton;
 
@@ -16,8 +19,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.Scrollable;
-import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
@@ -27,35 +28,26 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.util.ArrayList;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 
-/**
- * Left panel: pick session and intake year, then select courses. Each course
- * is a compact card; click it to select it, or drag its handle onto the timetable.
- */
 public final class CourseSelectionPanel extends JPanel {
     private final JComboBox<String> seasonBox =
             new JComboBox<>(new String[]{"Fall", "Spring"});
     private final JComboBox<Integer> yearBox = new JComboBox<>();
     private final JTextField searchField = new PlaceholderField("Search courses…");
-    private final JLabel schemeLabel = new JLabel(" ");
+    private final JLabel intakeLabel = new JLabel(" ");
     private final JLabel statusLabel = new JLabel("No courses selected");
     private final CardListPanel cardList = new CardListPanel();
-    private final Map<Long, CourseCard> cards = new LinkedHashMap<>();
-    private final Set<Long> selected = new LinkedHashSet<>();
-    private final List<AcademicScheme> schemes = new ArrayList<>();
+    private final HashMap<Integer, CourseCard> cards = new HashMap<>();
+    private final HashSet<Integer> selected = new HashSet<>();
+    private final ArrayList<Intake> intakes = new ArrayList<>();
     private CourseCatalog catalog;
-    private Consumer<AcademicScheme> schemeListener;
-    private Consumer<Set<Long>> selectionListener;
+    private Consumer<Intake> intakeListener;
+    private Consumer<HashSet<Integer>> selectionListener;
     private boolean updatingCombos;
 
     public CourseSelectionPanel() {
@@ -89,10 +81,10 @@ public final class CourseSelectionPanel extends JPanel {
         top.add(combos);
         top.add(Box.createVerticalStrut(8));
 
-        schemeLabel.setFont(UIUtils.font(12, Font.PLAIN));
-        schemeLabel.setForeground(UIUtils.MUTED);
-        schemeLabel.setAlignmentX(LEFT_ALIGNMENT);
-        top.add(schemeLabel);
+        intakeLabel.setFont(UIUtils.font(12, Font.PLAIN));
+        intakeLabel.setForeground(UIUtils.MUTED);
+        intakeLabel.setAlignmentX(LEFT_ALIGNMENT);
+        top.add(intakeLabel);
         top.add(Box.createVerticalStrut(10));
 
         searchField.setAlignmentX(LEFT_ALIGNMENT);
@@ -120,16 +112,32 @@ public final class CourseSelectionPanel extends JPanel {
         buttons.setOpaque(false);
         CustomButton compulsory = new CustomButton("Select all core");
         CustomButton clear = CustomButton.secondary("Clear");
-        compulsory.addActionListener(event -> selectCompulsory());
-        clear.addActionListener(event -> clearSelection());
+        compulsory.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                selectCompulsory();
+            }
+        });
+        clear.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                clearSelection();
+            }
+        });
         buttons.add(compulsory);
         buttons.add(Box.createHorizontalStrut(8));
         buttons.add(clear);
         bottom.add(buttons, BorderLayout.SOUTH);
         add(bottom, BorderLayout.SOUTH);
 
-        seasonBox.addActionListener(event -> schemeChanged());
-        yearBox.addActionListener(event -> schemeChanged());
+        ActionListener changeIntake = new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                intakeChanged();
+            }
+        };
+        seasonBox.addActionListener(changeIntake);
+        yearBox.addActionListener(changeIntake);
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
@@ -148,27 +156,29 @@ public final class CourseSelectionPanel extends JPanel {
         });
     }
 
-    public void setSchemeListener(Consumer<AcademicScheme> listener) {
-        schemeListener = listener;
+    public void setIntakeListener(Consumer<Intake> listener) {
+        intakeListener = listener;
     }
 
-    public void setSelectionListener(Consumer<Set<Long>> listener) {
+    public void setSelectionListener(Consumer<HashSet<Integer>> listener) {
         selectionListener = listener;
     }
 
-    public void setSchemes(List<AcademicScheme> allSchemes) {
-        schemes.clear();
-        schemes.addAll(allSchemes);
-        List<Integer> years = schemes.stream()
-                .filter(scheme -> season(scheme) != null)
-                .map(AcademicScheme::academicYear)
-                .distinct()
-                .sorted(Comparator.reverseOrder())
-                .toList();
+    public void setIntakes(ArrayList<Intake> allIntakes) {
+        intakes.clear();
+        intakes.addAll(allIntakes);
+        HashSet<Integer> yearSet = new HashSet<>();
+        for (Intake intake : intakes) {
+            if (intake.season() != null) {
+                yearSet.add(intake.year());
+            }
+        }
+        ArrayList<Integer> years = yearSet.values();
+        years.sort(Comparator.reverseOrder());
         updatingCombos = true;
-        yearBox.setModel(new DefaultComboBoxModel<>(years.toArray(Integer[]::new)));
+        yearBox.setModel(new DefaultComboBoxModel<>(years.toArray(new Integer[years.size()])));
         updatingCombos = false;
-        schemeChanged();
+        intakeChanged();
     }
 
     public void showLoading(String message) {
@@ -182,60 +192,79 @@ public final class CourseSelectionPanel extends JPanel {
         updateStatus();
     }
 
-    public void setCatalog(CourseCatalog courseCatalog, Set<Long> initialSelection) {
+    public void setCatalog(CourseCatalog courseCatalog, HashSet<Integer> initialSelection) {
         catalog = courseCatalog;
         selected.clear();
-        selected.addAll(initialSelection);
+        for (int id : initialSelection) {
+            selected.add(id);
+        }
         cards.clear();
+        Consumer<CourseCard> onToggle = new Consumer<CourseCard>() {
+            @Override
+            public void accept(CourseCard card) {
+                toggle(card);
+            }
+        };
         for (Course course : catalog.courses()) {
             cards.put(course.id(), new CourseCard(course,
-                    catalog.primaryProfessor(course.id()), this::toggle));
+                    catalog.primaryTeacher(course.id()), onToggle));
         }
-        IntakeSummary info = new IntakeSummary(catalog);
-        schemeLabel.setText(info.text());
+        Intake intake = catalog.intake();
+        intakeLabel.setText(intake.name() + "  ·  " + intake.programName()
+                + "  ·  Semester " + intake.currentSemester());
         rebuildCards();
     }
 
-    /** Updates the selection without notifying the listener (undo, drops). */
-    public void setSelectedSilently(Set<Long> ids) {
+    public void setSelectedSilently(HashSet<Integer> ids) {
         selected.clear();
-        selected.addAll(ids);
-        cards.forEach((id, card) -> card.setSelected(selected.contains(id)));
+        for (int id : ids) {
+            selected.add(id);
+        }
+        refreshCardSelection();
         updateStatus();
     }
 
-    public void setProfessors(Map<Long, String> professors) {
-        professors.forEach((id, professor) -> {
+    public void setTeachers(HashMap<Integer, String> teachers) {
+        for (int id : teachers.keys()) {
             CourseCard card = cards.get(id);
             if (card != null) {
-                card.setProfessor(professor);
+                card.setTeacher(teachers.get(id));
             }
-        });
+        }
     }
 
-    private void schemeChanged() {
+    private void refreshCardSelection() {
+        for (CourseCard card : cards.values()) {
+            card.setSelected(selected.contains(card.course().id()));
+        }
+    }
+
+    private void intakeChanged() {
         if (updatingCombos) {
             return;
         }
         String season = (String) seasonBox.getSelectedItem();
         Integer year = (Integer) yearBox.getSelectedItem();
-        AcademicScheme scheme = schemes.stream()
-                .filter(candidate -> year != null && candidate.academicYear() == year
-                        && season != null && season.equalsIgnoreCase(season(candidate)))
-                .findFirst()
-                .orElse(null);
-        if (scheme == null) {
-            schemeLabel.setText("No " + season + " " + year + " intake.");
+        Intake intake = null;
+        for (Intake candidate : intakes) {
+            if (year != null && candidate.year() == year
+                    && season != null && season.equalsIgnoreCase(candidate.season())) {
+                intake = candidate;
+                break;
+            }
+        }
+        if (intake == null) {
+            intakeLabel.setText("No " + season + " " + year + " intake.");
             showLoading("There is no " + season + " intake for " + year
                     + ". Choose another session or year.");
-            if (schemeListener != null) {
-                schemeListener.accept(null);
+            if (intakeListener != null) {
+                intakeListener.accept(null);
             }
             return;
         }
-        schemeLabel.setText("Loading " + scheme.admissionBatch() + "…");
-        if (schemeListener != null) {
-            schemeListener.accept(scheme);
+        intakeLabel.setText("Loading " + intake.name() + "…");
+        if (intakeListener != null) {
+            intakeListener.accept(intake);
         }
     }
 
@@ -247,9 +276,9 @@ public final class CourseSelectionPanel extends JPanel {
             return;
         }
         String query = searchField.getText().trim().toLowerCase();
-        List<CourseCard> core = new ArrayList<>();
-        List<CourseCard> electives = new ArrayList<>();
-        java.util.TreeMap<Integer, List<CourseCard>> earlier = new java.util.TreeMap<>();
+        ArrayList<CourseCard> core = new ArrayList<>();
+        ArrayList<CourseCard> electives = new ArrayList<>();
+        HashMap<Integer, ArrayList<CourseCard>> earlier = new HashMap<>();
         for (CourseCard card : cards.values()) {
             Course course = card.course();
             card.setSelected(selected.contains(course.id()));
@@ -257,20 +286,29 @@ public final class CourseSelectionPanel extends JPanel {
                     && !course.code().toLowerCase().contains(query)) {
                 continue;
             }
-            if (course.earlierSemester() > 0) {
-                earlier.computeIfAbsent(course.earlierSemester(), ignored -> new ArrayList<>())
-                        .add(card);
+            if (course.fromEarlierSemester()) {
+                ArrayList<CourseCard> group = earlier.get(course.earlierSemester());
+                if (group == null) {
+                    group = new ArrayList<>();
+                    earlier.put(course.earlierSemester(), group);
+                }
+                group.add(card);
+            } else if (course.compulsory()) {
+                core.add(card);
             } else {
-                (course.compulsory() ? core : electives).add(card);
+                electives.add(card);
             }
         }
         addGroup("CORE", core);
         addGroup("ELECTIVE", electives);
-        earlier.forEach((semester, group) ->
-                addGroup("EARLIER SEMESTER " + semester, group));
+        ArrayList<Integer> semesters = earlier.keys();
+        semesters.sort(Comparator.naturalOrder());
+        for (int semester : semesters) {
+            addGroup("EARLIER SEMESTER " + semester, earlier.get(semester));
+        }
         if (core.isEmpty() && electives.isEmpty() && earlier.isEmpty()) {
             cardList.add(muted(cards.isEmpty()
-                    ? "This intake has no course offerings."
+                    ? "This intake has no classes in the timetable."
                     : "No course matches your search."));
         }
         cardList.add(Box.createVerticalGlue());
@@ -279,7 +317,7 @@ public final class CourseSelectionPanel extends JPanel {
         updateStatus();
     }
 
-    private void addGroup(String name, List<CourseCard> groupCards) {
+    private void addGroup(String name, ArrayList<CourseCard> groupCards) {
         if (groupCards.isEmpty()) {
             return;
         }
@@ -298,7 +336,7 @@ public final class CourseSelectionPanel extends JPanel {
     }
 
     private void toggle(CourseCard card) {
-        long id = card.course().id();
+        int id = card.course().id();
         if (!selected.remove(id)) {
             selected.add(id);
         }
@@ -311,10 +349,12 @@ public final class CourseSelectionPanel extends JPanel {
         if (catalog == null) {
             return;
         }
-        catalog.courses().stream()
-                .filter(Course::compulsory)
-                .forEach(course -> selected.add(course.id()));
-        cards.forEach((id, card) -> card.setSelected(selected.contains(id)));
+        for (Course course : catalog.courses()) {
+            if (course.compulsory()) {
+                selected.add(course.id());
+            }
+        }
+        refreshCardSelection();
         updateStatus();
         fireSelection();
     }
@@ -324,14 +364,14 @@ public final class CourseSelectionPanel extends JPanel {
             return;
         }
         selected.clear();
-        cards.values().forEach(card -> card.setSelected(false));
+        refreshCardSelection();
         updateStatus();
         fireSelection();
     }
 
     private void fireSelection() {
         if (selectionListener != null) {
-            selectionListener.accept(new LinkedHashSet<>(selected));
+            selectionListener.accept(new HashSet<>(selected));
         }
     }
 
@@ -341,10 +381,12 @@ public final class CourseSelectionPanel extends JPanel {
             statusLabel.setForeground(UIUtils.MUTED);
             return;
         }
-        int credits = catalog.courses().stream()
-                .filter(course -> selected.contains(course.id()))
-                .mapToInt(Course::creditHours)
-                .sum();
+        int credits = 0;
+        for (Course course : catalog.courses()) {
+            if (selected.contains(course.id())) {
+                credits += course.creditHours();
+            }
+        }
         statusLabel.setText(selected.size() + " course(s) selected  ·  "
                 + credits + " credit hours");
         statusLabel.setForeground(UIUtils.SUCCESS);
@@ -358,7 +400,7 @@ public final class CourseSelectionPanel extends JPanel {
     }
 
     private static JComponent muted(String text) {
-        JLabel label = new JLabel("<html>" + text + "</html>");
+        JLabel label = new JLabel("<html><body style='width:240px'>" + text + "</body></html>");
         label.setFont(UIUtils.font(12, Font.ITALIC));
         label.setForeground(UIUtils.MUTED);
         label.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 4));
@@ -366,60 +408,14 @@ public final class CourseSelectionPanel extends JPanel {
         return label;
     }
 
-    private static String season(AcademicScheme scheme) {
-        String batch = scheme.admissionBatch().toUpperCase();
-        if (batch.startsWith("FA")) {
-            return "Fall";
-        }
-        if (batch.startsWith("SP")) {
-            return "Spring";
-        }
-        return null;
-    }
-
-    /** Summary line describing the loaded intake. */
-    private record IntakeSummary(CourseCatalog catalog) {
-        String text() {
-            return catalog.scheme().admissionBatch() + "  ·  " + catalog.scheme().name()
-                    + "  ·  Semester " + catalog.section().semesterNumber();
-        }
-    }
-
-    /** Vertical card list that always matches the viewport width. */
-    private static final class CardListPanel extends JPanel implements Scrollable {
+    private static final class CardListPanel extends JPanel {
         private CardListPanel() {
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6));
         }
-
-        @Override
-        public Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(Rectangle rect, int orientation, int direction) {
-            return 16;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(Rectangle rect, int orientation, int direction) {
-            return orientation == SwingConstants.VERTICAL ? rect.height : rect.width;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return false;
-        }
     }
 
-    /** Text field that shows a hint while empty. */
     private static final class PlaceholderField extends JTextField {
         private final String placeholder;
 

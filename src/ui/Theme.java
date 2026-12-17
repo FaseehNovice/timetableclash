@@ -1,12 +1,11 @@
 package ui;
 
-import ui.components.ThinScrollBarUI;
-
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JList;
+import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
@@ -27,7 +26,6 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.geom.Path2D;
 
-/** Dark theme on top of the cross-platform look and feel. */
 public final class Theme {
     private Theme() {
     }
@@ -37,7 +35,6 @@ public final class Theme {
         try {
             UIManager.setLookAndFeel(new MetalLookAndFeel());
         } catch (Exception ignored) {
-            // Fall back to whatever look and feel is active.
         }
         Border fieldBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(UIUtils.BORDER, 1, true),
@@ -73,6 +70,16 @@ public final class Theme {
         put("TableHeader.foreground", UIUtils.MUTED);
         put("ScrollPane.background", UIUtils.BACKGROUND);
         put("Viewport.background", UIUtils.BACKGROUND);
+        put("ScrollBar.background", UIUtils.BACKGROUND);
+        put("ScrollBar.track", UIUtils.BACKGROUND);
+        put("ScrollBar.trackHighlight", UIUtils.SURFACE);
+        put("ScrollBar.thumb", UIUtils.BORDER);
+        put("ScrollBar.thumbShadow", UIUtils.SURFACE_LIGHT);
+        put("ScrollBar.thumbHighlight", UIUtils.MUTED);
+        put("ScrollBar.shadow", UIUtils.SURFACE_LIGHT);
+        put("ScrollBar.highlight", UIUtils.SURFACE);
+        put("ScrollBar.darkShadow", UIUtils.BACKGROUND);
+        UIManager.getLookAndFeelDefaults().put("ScrollBar.gradient", null);
         UIManager.put("ScrollPane.border", BorderFactory.createEmptyBorder());
         put("ToolTip.background", UIUtils.SURFACE_LIGHT);
         put("ToolTip.foreground", UIUtils.TEXT);
@@ -89,10 +96,14 @@ public final class Theme {
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.getViewport().setOpaque(false);
         scrollPane.setOpaque(false);
-        scrollPane.getVerticalScrollBar().setUI(new ThinScrollBarUI());
-        scrollPane.getHorizontalScrollBar().setUI(new ThinScrollBarUI());
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        scrollPane.getVerticalScrollBar().setOpaque(false);
+        scrollPane.getHorizontalScrollBar().setUnitIncrement(16);
+        for (JScrollBar bar : new JScrollBar[] {
+                scrollPane.getVerticalScrollBar(), scrollPane.getHorizontalScrollBar() }) {
+            for (java.awt.Component part : bar.getComponents()) {
+                part.setBackground(UIUtils.MUTED);
+            }
+        }
     }
 
     public static <T> void styleCombo(JComboBox<T> combo) {

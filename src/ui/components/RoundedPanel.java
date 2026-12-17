@@ -7,7 +7,6 @@ import java.awt.Graphics2D;
 import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 
-/** Panel with a rounded filled background. */
 public final class RoundedPanel extends JPanel {
     private final Color fill;
     private final int arc;

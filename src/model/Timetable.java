@@ -1,34 +1,23 @@
 package model;
 
-import java.util.ArrayList;
-import java.util.List;
+import datastructures.ArrayList;
 
 public final class Timetable {
-    private double optimizationScore;
-    private List<TimetableItem> items;
+    private final ArrayList<TimetableItem> items;
 
-    public Timetable(double optimizationScore, List<TimetableItem> items) {
-        this.optimizationScore = optimizationScore;
-        this.items = new ArrayList<>(items);
+    public Timetable(ArrayList<TimetableItem> items) {
+        this.items = items.copy();
     }
 
-    public Timetable copy() {
-        return new Timetable(optimizationScore, items);
+    public static Timetable empty() {
+        return new Timetable(new ArrayList<>());
     }
 
-    public double optimizationScore() {
-        return optimizationScore;
+    public ArrayList<TimetableItem> items() {
+        return items.copy();
     }
 
-    public List<TimetableItem> items() {
-        return List.copyOf(items);
-    }
-
-    public void setOptimizationScore(double optimizationScore) {
-        this.optimizationScore = optimizationScore;
-    }
-
-    public void setItems(List<TimetableItem> items) {
-        this.items = new ArrayList<>(items);
+    public int size() {
+        return items.size();
     }
 }

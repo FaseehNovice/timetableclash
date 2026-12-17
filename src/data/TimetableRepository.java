@@ -1,32 +1,26 @@
 package data;
 
-import model.AcademicScheme;
+import datastructures.ArrayList;
 import model.Course;
-import model.CourseSessionRequirement;
-import model.Offering;
-import model.Section;
+import model.Intake;
+import model.LabTheory;
+import model.TimetableSlot;
 
 import java.sql.SQLException;
-import java.util.List;
 
-/** Source of schemes, courses and offerings (the MySQL database). */
 public interface TimetableRepository {
     String sourceName();
 
-    List<AcademicScheme> findAllSchemes() throws SQLException;
+    ArrayList<Intake> findIntakes() throws SQLException;
 
-    Section findDefaultSection(long schemeId) throws SQLException;
+    ArrayList<Course> findCourses(Intake intake) throws SQLException;
 
-    List<Course> findCourses(long schemeId, long semesterId) throws SQLException;
+    ArrayList<Course> findEarlierCourses(Intake intake) throws SQLException;
 
-    /** Courses taught this term to semesters before the section's own. */
-    List<Course> findEarlierCourses(long sectionId) throws SQLException;
+    ArrayList<LabTheory> findLabTheory(ArrayList<Integer> courseIds) throws SQLException;
 
-    List<CourseSessionRequirement> findRequirements(List<Long> courseIds)
+    ArrayList<TimetableSlot> findSlots(Intake intake, ArrayList<Integer> courseIds)
             throws SQLException;
 
-    List<Offering> findCandidateOfferings(long sectionId, long schemeId,
-                                          List<Long> courseIds) throws SQLException;
-
-    List<Offering> findExistingAllocations(long sectionId) throws SQLException;
+    ArrayList<TimetableSlot> findBusySlots(Intake intake) throws SQLException;
 }

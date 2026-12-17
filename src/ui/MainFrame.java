@@ -1,15 +1,19 @@
 package ui;
 
 import data.TimetableRepository;
-import model.AcademicScheme;
+import datastructures.ArrayList;
+import datastructures.HashMap;
+import datastructures.HashSet;
 import model.Course;
 import model.CourseCatalog;
 import model.EditSnapshot;
-import model.Offering;
+import model.Intake;
 import model.OptimizationResult;
 import model.PlacementResult;
+import model.ScheduleMetrics;
 import model.Timetable;
 import model.TimetableItem;
+import model.TimetableSlot;
 import scheduling.ClashAnalyzer;
 import service.PlacementService;
 import service.TimetableEditHistory;
@@ -26,19 +30,12 @@ import java.awt.Dimension;
 import java.awt.GraphicsEnvironment;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
-/**
- * Main window and controller: course selection on the left, timetable and
- * course list on the right. Selecting courses re-optimizes the timetable;
- * drag-and-drop edits it.
- */
 public final class MainFrame extends JFrame {
     private final TimetableService timetableService;
     private final PlacementService placementService = new PlacementService();
@@ -47,8 +44,8 @@ public final class MainFrame extends JFrame {
     private final TimetablePanel timetablePanel = new TimetablePanel();
 
     private CourseCatalog catalog;
-    private Set<Long> selected = new LinkedHashSet<>();
-    private Timetable current = emptyTimetable();
+    private HashSet<Integer> selected = new HashSet<>();
+    private Timetable current = Timetable.empty();
     private EditSnapshot optimizedSnapshot;
     private int catalogRequest;
     private int optimizeRequest;
@@ -72,10 +69,9 @@ public final class MainFrame extends JFrame {
         wire();
         history.reset(new EditSnapshot(current, selected));
         refresh();
-        loadSchemes();
+        loadIntakes();
     }
 
-    /** Opens the window maximized to fill the whole screen. */
     public void showMaximized() {
         setBounds(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds());
         setExtendedState(JFrame.MAXIMIZED_BOTH);
@@ -83,48 +79,85 @@ public final class MainFrame extends JFrame {
     }
 
     private void wire() {
-        selectionPanel.setSchemeListener(this::loadCatalog);
-        selectionPanel.setSelectionListener(ids -> {
-            selected = new LinkedHashSet<>(ids);
-            optimize();
+        selectionPanel.setIntakeListener(new Consumer<Intake>() {
+            @Override
+            public void accept(Intake intake) {
+                loadCatalog(intake);
+            }
         });
-        timetablePanel.grid().setDropHandler(this::handleDrop);
-        timetablePanel.courseList().setRemoveListener(this::removeCourse);
-        timetablePanel.optimizeButton().addActionListener(event -> optimize());
-        timetablePanel.undoButton().addActionListener(event -> undo());
-        timetablePanel.redoButton().addActionListener(event -> redo());
-        timetablePanel.resetButton().addActionListener(event -> reset());
+        selectionPanel.setSelectionListener(new Consumer<HashSet<Integer>>() {
+            @Override
+            public void accept(HashSet<Integer> ids) {
+                selected = new HashSet<>(ids);
+                optimize();
+            }
+        });
+        timetablePanel.grid().setDropHandler(new TimetableGrid.DropHandler() {
+            @Override
+            public boolean drop(DragPayload payload, TimetableSlot slotAtDropPoint) {
+                return handleDrop(payload, slotAtDropPoint);
+            }
+        });
+        timetablePanel.courseList().setRemoveListener(new IntConsumer() {
+            @Override
+            public void accept(int courseId) {
+                removeCourse(courseId);
+            }
+        });
 
-        JComponent root = getRootPane();
-        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK),
-                "undo", this::undo);
-        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK),
-                "redo", this::redo);
-    }
-
-    private static void bind(JComponent component, KeyStroke key, String name, Runnable action) {
-        component.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(key, name);
-        component.getActionMap().put(name, new AbstractAction() {
+        ActionListener actions = new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent event) {
-                action.run();
+                runCommand(event.getActionCommand());
+            }
+        };
+        timetablePanel.optimizeButton().setActionCommand("optimize");
+        timetablePanel.undoButton().setActionCommand("undo");
+        timetablePanel.redoButton().setActionCommand("redo");
+        timetablePanel.resetButton().setActionCommand("reset");
+        timetablePanel.optimizeButton().addActionListener(actions);
+        timetablePanel.undoButton().addActionListener(actions);
+        timetablePanel.redoButton().addActionListener(actions);
+        timetablePanel.resetButton().addActionListener(actions);
+
+        JComponent root = getRootPane();
+        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK), "undo");
+        bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK), "redo");
+    }
+
+    private void runCommand(String command) {
+        if (command.equals("optimize")) {
+            optimize();
+        } else if (command.equals("undo")) {
+            undo();
+        } else if (command.equals("redo")) {
+            redo();
+        } else if (command.equals("reset")) {
+            reset();
+        }
+    }
+
+    private void bind(JComponent component, KeyStroke key, String command) {
+        component.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(key, command);
+        component.getActionMap().put(command, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                runCommand(command);
             }
         });
     }
 
-    // ---------------------------------------------------------------- loading
-
-    private void loadSchemes() {
-        new SwingWorker<List<AcademicScheme>, Void>() {
+    private void loadIntakes() {
+        new SwingWorker<ArrayList<Intake>, Void>() {
             @Override
-            protected List<AcademicScheme> doInBackground() throws Exception {
-                return timetableService.getAllSchemes();
+            protected ArrayList<Intake> doInBackground() throws Exception {
+                return timetableService.getIntakes();
             }
 
             @Override
             protected void done() {
                 try {
-                    selectionPanel.setSchemes(get());
+                    selectionPanel.setIntakes(get());
                 } catch (Exception ex) {
                     showMessage("Could not load intakes: " + rootMessage(ex), Kind.ERROR);
                 }
@@ -132,24 +165,24 @@ public final class MainFrame extends JFrame {
         }.execute();
     }
 
-    private void loadCatalog(AcademicScheme scheme) {
+    private void loadCatalog(Intake intake) {
         int request = ++catalogRequest;
         optimizeRequest++;
         catalog = null;
-        selected = new LinkedHashSet<>();
-        current = emptyTimetable();
+        selected = new HashSet<>();
+        current = Timetable.empty();
         optimizedSnapshot = null;
         history.reset(new EditSnapshot(current, selected));
         timetablePanel.notification().clear();
         refresh();
-        if (scheme == null) {
+        if (intake == null) {
             return;
         }
-        selectionPanel.showLoading("Loading courses for " + scheme.admissionBatch() + "…");
+        selectionPanel.showLoading("Loading courses for " + intake.name() + "…");
         new SwingWorker<CourseCatalog, Void>() {
             @Override
             protected CourseCatalog doInBackground() throws Exception {
-                return timetableService.loadCatalog(scheme);
+                return timetableService.loadCatalog(intake);
             }
 
             @Override
@@ -159,7 +192,7 @@ public final class MainFrame extends JFrame {
                 }
                 try {
                     catalog = get();
-                    selected = new LinkedHashSet<>();   // nothing pre-selected
+                    selected = new HashSet<>();
                     selectionPanel.setCatalog(catalog, selected);
                     freshHistory = true;
                     optimize();
@@ -171,15 +204,13 @@ public final class MainFrame extends JFrame {
         }.execute();
     }
 
-    // ---------------------------------------------------------------- optimize
-
     private void optimize() {
         if (catalog == null) {
             return;
         }
         int request = ++optimizeRequest;
         CourseCatalog snapshotCatalog = catalog;
-        Set<Long> snapshotSelection = new LinkedHashSet<>(selected);
+        HashSet<Integer> snapshotSelection = new HashSet<>(selected);
         new SwingWorker<OptimizationResult, Void>() {
             @Override
             protected OptimizationResult doInBackground() {
@@ -193,7 +224,7 @@ public final class MainFrame extends JFrame {
                 }
                 try {
                     OptimizationResult result = get();
-                    current = result.candidates().get(0).timetable().copy();
+                    current = result.timetable();
                     optimizedSnapshot = new EditSnapshot(current, snapshotSelection);
                     if (freshHistory) {
                         history.reset(optimizedSnapshot);
@@ -205,7 +236,7 @@ public final class MainFrame extends JFrame {
                     if (snapshotSelection.isEmpty()) {
                         showMessage("Select courses on the left to build your timetable.", Kind.INFO);
                     } else if (result.clashFree()) {
-                        var metrics = result.candidates().get(0).metrics();
+                        ScheduleMetrics metrics = result.metrics();
                         showMessage("Optimal timetable: " + snapshotSelection.size()
                                 + " course(s) over " + metrics.activeDays() + " day(s), "
                                 + metrics.idleGapMinutes() + " min of gaps, "
@@ -213,7 +244,7 @@ public final class MainFrame extends JFrame {
                                 + UIUtils.formatTime(metrics.latestFinish()) + ".",
                                 Kind.SUCCESS);
                     } else {
-                        showMessage(String.join(" ", result.diagnostics()), Kind.ERROR);
+                        showMessage(result.problem(), Kind.ERROR);
                     }
                 } catch (Exception ex) {
                     showMessage("Optimization failed: " + rootMessage(ex), Kind.ERROR);
@@ -222,9 +253,7 @@ public final class MainFrame extends JFrame {
         }.execute();
     }
 
-    // ---------------------------------------------------------------- drag & drop
-
-    private boolean handleDrop(DragPayload payload, Offering target) {
+    private boolean handleDrop(DragPayload payload, TimetableSlot target) {
         if (catalog == null) {
             return false;
         }
@@ -238,12 +267,15 @@ public final class MainFrame extends JFrame {
         if (payload.kind() == DragPayload.Kind.COURSE) {
             result = placementService.placeCourse(current, catalog, target);
         } else {
-            TimetableItem source = current.items().stream()
-                    .filter(payload::matches)
-                    .findFirst()
-                    .orElse(null);
+            TimetableItem source = null;
+            for (TimetableItem item : current.items()) {
+                if (payload.matches(item)) {
+                    source = item;
+                    break;
+                }
+            }
             if (source == null) {
-                showMessage("That session is no longer on the timetable.", Kind.WARNING);
+                showMessage("That class is no longer on the timetable.", Kind.WARNING);
                 return false;
             }
             result = placementService.moveItem(current, catalog, source, target);
@@ -263,18 +295,18 @@ public final class MainFrame extends JFrame {
         return true;
     }
 
-    /**
-     * Deselects a course from the course list's delete icon: its sessions leave
-     * the timetable and the rest of the timetable (including manual moves) is kept.
-     */
-    private void removeCourse(long courseId) {
+    private void removeCourse(int courseId) {
         if (catalog == null || !selected.contains(courseId)) {
             return;
         }
         optimizeRequest++;
-        current = new Timetable(current.optimizationScore(), current.items().stream()
-                .filter(item -> item.courseId() != courseId)
-                .toList());
+        ArrayList<TimetableItem> kept = new ArrayList<>();
+        for (TimetableItem item : current.items()) {
+            if (item.courseId() != courseId) {
+                kept.add(item);
+            }
+        }
+        current = new Timetable(kept);
         selected.remove(courseId);
         selectionPanel.setSelectedSilently(selected);
         history.push(new EditSnapshot(current, selected));
@@ -282,8 +314,6 @@ public final class MainFrame extends JFrame {
         showMessage(catalog.courseTitle(courseId) + " removed from the timetable."
                 + " Press Undo (Ctrl+Z) to bring it back.", Kind.INFO);
     }
-
-    // ---------------------------------------------------------------- history
 
     private void undo() {
         restore(history.undo(), "Undone.");
@@ -297,9 +327,8 @@ public final class MainFrame extends JFrame {
         if (optimizedSnapshot == null) {
             return;
         }
-        EditSnapshot snapshot = optimizedSnapshot.copy();
-        history.push(snapshot);
-        restore(snapshot, "Back to the optimized timetable.");
+        history.push(optimizedSnapshot);
+        restore(optimizedSnapshot, "Back to the optimized timetable.");
     }
 
     private void restore(EditSnapshot snapshot, String message) {
@@ -307,38 +336,44 @@ public final class MainFrame extends JFrame {
             return;
         }
         optimizeRequest++;
-        current = snapshot.timetable().copy();
-        selected = snapshot.mutableSelection();
+        current = snapshot.timetable();
+        selected = snapshot.selection();
         selectionPanel.setSelectedSilently(selected);
         refresh();
         showMessage(message, Kind.INFO);
     }
 
-    // ---------------------------------------------------------------- view update
-
     private void refresh() {
-        List<TimetableItem> items = current.items();
-        Map<TimetableItem, List<TimetableItem>> clashes = ClashAnalyzer.findClashes(items);
-        timetablePanel.grid().setData(catalog, items, clashes.keySet());
+        ArrayList<TimetableItem> items = current.items();
+        HashMap<TimetableItem, ArrayList<TimetableItem>> clashes =
+                ClashAnalyzer.findClashes(items);
+        timetablePanel.grid().setData(catalog, items, clashes.keys());
         timetablePanel.grid().setEmptyMessage(catalog == null
                 ? "Choose a session and intake year to load courses."
                 : "Select courses on the left to build your timetable.");
-        List<Offering> options = catalog == null ? List.of()
+        ArrayList<TimetableSlot> options = catalog == null ? new ArrayList<>()
                 : placementService.availableOptions(current, catalog, selected);
         timetablePanel.courseList().setData(catalog, current, selected, clashes, options);
         if (catalog != null) {
-            selectionPanel.setProfessors(professors(items));
+            selectionPanel.setTeachers(teachers(items));
         }
 
-        int credits = catalog == null ? 0 : catalog.courses().stream()
-                .filter(course -> selected.contains(course.id()))
-                .mapToInt(Course::creditHours)
-                .sum();
-        long days = items.stream().map(item -> item.offering().dayOfWeek()).distinct().count();
+        int credits = 0;
+        if (catalog != null) {
+            for (Course course : catalog.courses()) {
+                if (selected.contains(course.id())) {
+                    credits += course.creditHours();
+                }
+            }
+        }
+        HashSet<String> days = new HashSet<>();
+        for (TimetableItem item : items) {
+            days.add(item.slot().dayOfWeek());
+        }
         String summary = catalog == null ? " "
-                : selected.size() + " course(s)  ·  " + credits + " credit hours  ·  "
-                + items.size() + " sessions  ·  " + days + " day(s)  ·  "
-                + (clashes.isEmpty() ? "no clashes" : clashes.size() + " clashing session(s)");
+                : selected.size() + " course(s)  |  " + credits + " credit hours  |  "
+                + days.size() + " day(s)  |  "
+                + (clashes.isEmpty() ? "no clashes" : clashes.size() + " clashing class(es)");
         timetablePanel.setSummary(summary, !clashes.isEmpty());
 
         timetablePanel.undoButton().setEnabled(history.canUndo());
@@ -347,29 +382,29 @@ public final class MainFrame extends JFrame {
         timetablePanel.optimizeButton().setEnabled(catalog != null && !selected.isEmpty());
     }
 
-    /** Professor shown on each card: the one teaching the placed theory session, if any. */
-    private Map<Long, String> professors(List<TimetableItem> items) {
-        Map<Long, String> professors = new LinkedHashMap<>();
+    private HashMap<Integer, String> teachers(ArrayList<TimetableItem> items) {
+        HashMap<Integer, String> teachers = new HashMap<>();
         for (Course course : catalog.courses()) {
-            String professor = items.stream()
-                    .filter(item -> item.courseId() == course.id())
-                    .sorted((left, right) -> Boolean.compare(
-                            "LAB".equalsIgnoreCase(left.offering().sessionType()),
-                            "LAB".equalsIgnoreCase(right.offering().sessionType())))
-                    .map(item -> item.offering().teacherName())
-                    .findFirst()
-                    .orElse(catalog.primaryProfessor(course.id()));
-            professors.put(course.id(), professor);
+            String teacher = null;
+            for (TimetableItem item : items) {
+                if (item.courseId() != course.id()) {
+                    continue;
+                }
+                if (!item.slot().isLab()) {
+                    teacher = item.slot().teacherName();
+                    break;
+                }
+                if (teacher == null) {
+                    teacher = item.slot().teacherName();
+                }
+            }
+            teachers.put(course.id(), teacher != null ? teacher : catalog.primaryTeacher(course.id()));
         }
-        return professors;
+        return teachers;
     }
 
     private void showMessage(String message, Kind kind) {
         timetablePanel.notification().show(message, kind);
-    }
-
-    private static Timetable emptyTimetable() {
-        return new Timetable(0, List.of());
     }
 
     private static String rootMessage(Throwable error) {

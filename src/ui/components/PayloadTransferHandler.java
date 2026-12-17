@@ -6,7 +6,6 @@ import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.util.function.Supplier;
 
-/** Exports a text payload (see {@code ui.DragPayload}) when a drag starts. */
 public final class PayloadTransferHandler extends TransferHandler {
     private final Supplier<String> payload;
     private final int actions;

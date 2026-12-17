@@ -6,7 +6,6 @@ import java.awt.FontMetrics;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
-/** Colors, fonts and small text helpers shared by the UI. */
 public final class UIUtils {
     public static final Color BACKGROUND = new Color(15, 23, 42);
     public static final Color SURFACE = new Color(30, 41, 59);
@@ -24,8 +23,6 @@ public final class UIUtils {
     public static final Color CLASH = new Color(220, 38, 38);
     public static final Color CLASH_ROW = new Color(127, 29, 29);
     public static final Color OFFERED = new Color(20, 184, 166);
-
-    public static final String[] DAYS = model.TeachingDay.DAYS.toArray(String[]::new);
 
     private static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("HH:mm");
@@ -57,15 +54,6 @@ public final class UIUtils {
         return "LAB".equalsIgnoreCase(sessionType) ? "Lab" : "Theory";
     }
 
-    public static int dayIndex(String day) {
-        for (int i = 0; i < DAYS.length; i++) {
-            if (DAYS[i].equalsIgnoreCase(day)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     public static Color blend(Color a, Color b, double ratio) {
         double r = Math.max(0, Math.min(1, ratio));
         return new Color(
@@ -78,7 +66,6 @@ public final class UIUtils {
         return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
-    /** Shortens text with an ellipsis so it fits within maxWidth pixels. */
     public static String ellipsize(String text, FontMetrics metrics, int maxWidth) {
         if (text == null || maxWidth <= 0) {
             return "";

@@ -18,34 +18,33 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
-/**
- * One-line course card: course name, credit hours and professor, with a
- * three-line drag handle at the far right. Clicking the card selects or
- * deselects the course; dragging the handle drops the course on the timetable.
- */
 public final class CourseCard extends JComponent {
     private static final int HANDLE_WIDTH = 30;
     private static final int PADDING_X = 12;
 
     private final Course course;
     private final PayloadTransferHandler transferHandler;
-    private String professor;
+    private String teacher;
     private boolean selected;
     private boolean hover;
     private boolean handleHover;
     private Point pressPoint;
     private boolean pressOnHandle;
 
-    public CourseCard(Course course, String professor, Consumer<CourseCard> onToggle) {
+    public CourseCard(Course course, String teacher, Consumer<CourseCard> onToggle) {
         this.course = course;
-        this.professor = professor;
+        this.teacher = teacher;
         setOpaque(false);
         updateToolTip();
         setFont(UIUtils.font(13, java.awt.Font.BOLD));
-        transferHandler = new PayloadTransferHandler(
-                () -> DragPayload.course(course.id()).encode(),
-                TransferHandler.COPY, null);
+        transferHandler = new PayloadTransferHandler(new Supplier<String>() {
+            @Override
+            public String get() {
+                return DragPayload.course(course.id()).encode();
+            }
+        }, TransferHandler.COPY, null);
         setTransferHandler(transferHandler);
 
         MouseAdapter mouse = new MouseAdapter() {
@@ -121,16 +120,16 @@ public final class CourseCard extends JComponent {
         }
     }
 
-    public void setProfessor(String value) {
-        if (value != null && !value.equals(professor)) {
-            professor = value;
+    public void setTeacher(String value) {
+        if (value != null && !value.equals(teacher)) {
+            teacher = value;
             updateToolTip();
             repaint();
         }
     }
 
     private void updateToolTip() {
-        setToolTipText(course.title() + "  ·  " + course.creditHours() + " CH  ·  " + professor);
+        setToolTipText(course.title() + "  ·  " + course.creditHours() + " CH  ·  " + teacher);
     }
 
     private boolean onHandle(Point point) {
@@ -183,7 +182,6 @@ public final class CourseCard extends JComponent {
             g.fillRoundRect(0, 0, 4, h, 4, 4);
         }
 
-        // Drag handle: three horizontal lines at the far right.
         int handleX = w - HANDLE_WIDTH;
         g.setColor(UIUtils.alpha(UIUtils.BORDER, 160));
         g.drawLine(handleX, 5, handleX, h - 5);
@@ -195,7 +193,6 @@ public final class CourseCard extends JComponent {
             g.drawLine(cx - 6, cy + offset, cx + 6, cy + offset);
         }
 
-        // Text: name (bold, left) · credit hours · professor (right).
         FontMetrics bold = g.getFontMetrics(getFont());
         java.awt.Font plainFont = UIUtils.font(12, java.awt.Font.PLAIN);
         FontMetrics plain = g.getFontMetrics(plainFont);
@@ -204,18 +201,17 @@ public final class CourseCard extends JComponent {
 
         String credits = course.creditHours() + " CH";
         int creditsWidth = plain.stringWidth(credits);
-        // The course name gets priority; the professor keeps at least ~100 px.
         int textSpace = right - PADDING_X - creditsWidth - 26;
         int nameWidth = bold.stringWidth(course.title());
-        int professorFull = plain.stringWidth(professor);
-        int professorMax = Math.max(Math.min(professorFull, 100), textSpace - nameWidth);
-        String professorText = UIUtils.ellipsize(professor, plain, professorMax);
-        int professorWidth = plain.stringWidth(professorText);
+        int teacherFull = plain.stringWidth(teacher);
+        int teacherMax = Math.max(Math.min(teacherFull, 100), textSpace - nameWidth);
+        String teacherText = UIUtils.ellipsize(teacher, plain, teacherMax);
+        int teacherWidth = plain.stringWidth(teacherText);
 
         g.setFont(plainFont);
         g.setColor(UIUtils.MUTED);
-        g.drawString(professorText, right - professorWidth, baseline);
-        int creditsX = right - professorWidth - 14 - creditsWidth;
+        g.drawString(teacherText, right - teacherWidth, baseline);
+        int creditsX = right - teacherWidth - 14 - creditsWidth;
         g.setColor(selected ? UIUtils.ACCENT : UIUtils.MUTED);
         g.drawString(credits, creditsX, baseline);
 
