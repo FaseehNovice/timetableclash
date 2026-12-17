@@ -53,9 +53,4 @@ public final class DatabaseRepository implements TimetableRepository {
             throws SQLException {
         return slotDAO.findSlots(intake, courseIds);
     }
-
-    @Override
-    public ArrayList<TimetableSlot> findBusySlots(Intake intake) throws SQLException {
-        return slotDAO.findBusySlots(intake);
-    }
 }

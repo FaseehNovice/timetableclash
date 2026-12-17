@@ -52,7 +52,6 @@ public final class MainFrame extends JFrame {
     private boolean freshHistory;
 
     public MainFrame(TimetableRepository repository) {
-        super("COMSATS Timetable Optimizer");
         timetableService = new TimetableService(repository);
         setTitle("COMSATS Timetable Optimizer  ·  " + timetableService.sourceName());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

@@ -65,9 +65,7 @@ public final class TimetableService {
             }
         }
         ArrayList<LabTheory> labTheories = repository.findLabTheory(offeredIds);
-        ArrayList<TimetableSlot> busy =
-                withoutCombinedClasses(repository.findBusySlots(intake), slots);
-        return new CourseCatalog(intake, offeredCourses, labTheories, slots, busy);
+        return new CourseCatalog(intake, offeredCourses, labTheories, slots);
     }
 
     public OptimizationResult optimize(CourseCatalog catalog, HashSet<Integer> selectedCourseIds) {
@@ -87,7 +85,7 @@ public final class TimetableService {
                 candidates.add(slot);
             }
         }
-        return new TimetableOptimizer(candidates, catalog.busySlots())
+        return new TimetableOptimizer(candidates)
                 .optimize(catalog.intake().currentSemester(), labTheories, MAX_SEARCH_NODES);
     }
 
@@ -117,27 +115,5 @@ public final class TimetableService {
             }
         }
         return kept;
-    }
-
-    static ArrayList<TimetableSlot> withoutCombinedClasses(ArrayList<TimetableSlot> busy,
-                                                           ArrayList<TimetableSlot> candidates) {
-        HashSet<String> shared = new HashSet<>();
-        HashSet<Integer> candidateIds = new HashSet<>();
-        for (TimetableSlot candidate : candidates) {
-            shared.add(teacherTime(candidate));
-            candidateIds.add(candidate.id());
-        }
-        ArrayList<TimetableSlot> kept = new ArrayList<>();
-        for (TimetableSlot slot : busy) {
-            if (!candidateIds.contains(slot.id()) && !shared.contains(teacherTime(slot))) {
-                kept.add(slot);
-            }
-        }
-        return kept;
-    }
-
-    private static String teacherTime(TimetableSlot slot) {
-        return slot.teacherId() + "," + slot.dayOfWeek() + "," + slot.startTime()
-                + "," + slot.endTime();
     }
 }

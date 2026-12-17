@@ -11,7 +11,6 @@ public final class CourseCatalog {
     private final ArrayList<Course> courses;
     private final ArrayList<LabTheory> labTheories;
     private final ArrayList<TimetableSlot> slots;
-    private final ArrayList<TimetableSlot> busySlots;
 
     private final HashMap<Integer, Course> courseById = new HashMap<>();
     private final HashMap<Integer, Integer> courseOrder = new HashMap<>();
@@ -20,13 +19,11 @@ public final class CourseCatalog {
     private final HashMap<Integer, ArrayList<TimetableSlot>> slotsByCourse = new HashMap<>();
 
     public CourseCatalog(Intake intake, ArrayList<Course> courses,
-                         ArrayList<LabTheory> labTheories, ArrayList<TimetableSlot> slots,
-                         ArrayList<TimetableSlot> busySlots) {
+                         ArrayList<LabTheory> labTheories, ArrayList<TimetableSlot> slots) {
         this.intake = intake;
         this.courses = courses.copy();
         this.labTheories = labTheories.copy();
         this.slots = slots.copy();
-        this.busySlots = busySlots.copy();
         for (int i = 0; i < courses.size(); i++) {
             courseById.put(courses.get(i).id(), courses.get(i));
             courseOrder.put(courses.get(i).id(), i);
@@ -63,10 +60,6 @@ public final class CourseCatalog {
 
     public ArrayList<TimetableSlot> slots() {
         return slots.copy();
-    }
-
-    public ArrayList<TimetableSlot> busySlots() {
-        return busySlots.copy();
     }
 
     public Course course(int courseId) {

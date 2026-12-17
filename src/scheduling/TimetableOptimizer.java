@@ -16,12 +16,9 @@ public final class TimetableOptimizer {
     private static final ArrayList<TimetableSlot> NONE = new ArrayList<>(1);
 
     private final ArrayList<TimetableSlot> candidates;
-    private final ArrayList<TimetableSlot> busySlots;
 
-    public TimetableOptimizer(ArrayList<TimetableSlot> candidates,
-                              ArrayList<TimetableSlot> busySlots) {
+    public TimetableOptimizer(ArrayList<TimetableSlot> candidates) {
         this.candidates = candidates.copy();
-        this.busySlots = busySlots.copy();
     }
 
     public OptimizationResult optimize(int studentSemester, ArrayList<LabTheory> labTheories,
@@ -79,11 +76,6 @@ public final class TimetableOptimizer {
                 int clashes = 0;
                 for (TimetableItem item : items) {
                     if (ConflictDetector.overlaps(slot, item.slot())) {
-                        clashes++;
-                    }
-                }
-                for (TimetableSlot busy : busySlots) {
-                    if (ConflictDetector.teacherClash(slot, busy)) {
                         clashes++;
                     }
                 }
@@ -219,7 +211,7 @@ public final class TimetableOptimizer {
                         || (section != null && !section.equals(slot.sectionName()))) {
                     continue;
                 }
-                if (ConstraintValidator.isCompatible(slot, chosen, busySlots, studentSemester)) {
+                if (ConstraintValidator.isCompatible(slot, chosen, studentSemester)) {
                     compatible.add(slot);
                 }
             }

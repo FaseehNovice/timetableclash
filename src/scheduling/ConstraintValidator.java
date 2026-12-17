@@ -9,17 +9,12 @@ public final class ConstraintValidator {
     }
 
     public static boolean isCompatible(TimetableSlot slot, ArrayList<TimetableSlot> chosen,
-                                       ArrayList<TimetableSlot> busySlots, int studentSemester) {
+                                       int studentSemester) {
         if (!isValidSlot(slot, studentSemester)) {
             return false;
         }
         for (TimetableSlot existing : chosen) {
             if (ConflictDetector.overlaps(slot, existing)) {
-                return false;
-            }
-        }
-        for (TimetableSlot busy : busySlots) {
-            if (ConflictDetector.teacherClash(slot, busy)) {
                 return false;
             }
         }

@@ -21,6 +21,4 @@ public interface TimetableRepository {
 
     ArrayList<TimetableSlot> findSlots(Intake intake, ArrayList<Integer> courseIds)
             throws SQLException;
-
-    ArrayList<TimetableSlot> findBusySlots(Intake intake) throws SQLException;
 }

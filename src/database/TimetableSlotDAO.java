@@ -59,20 +59,6 @@ public final class TimetableSlotDAO {
         }
     }
 
-    public ArrayList<TimetableSlot> findBusySlots(Intake intake) throws SQLException {
-        String sql = SELECT_SLOT
-                + "WHERE ts.intake_id<>?"
-                + VALID_SLOT
-                + " ORDER BY ts.day_of_week, ts.start_time";
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, intake.id());
-            try (ResultSet result = statement.executeQuery()) {
-                return mapAll(result);
-            }
-        }
-    }
-
     private static ArrayList<TimetableSlot> mapAll(ResultSet result) throws SQLException {
         ArrayList<TimetableSlot> slots = new ArrayList<>();
         while (result.next()) {
