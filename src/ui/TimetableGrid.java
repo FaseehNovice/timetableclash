@@ -4,6 +4,7 @@ import datastructures.ArrayList;
 import datastructures.HashMap;
 import datastructures.HashSet;
 import model.CourseCatalog;
+import model.ClassPeriods;
 import model.TeachingDay;
 import model.TimetableItem;
 import model.TimetableSlot;
@@ -43,8 +44,13 @@ import java.util.function.Supplier;
 public final class TimetableGrid extends JComponent {
     private static final LocalTime START = TeachingDay.START;
     private static final int SLOT_MINUTES = 30;
-    private static final int SLOTS = TeachingDay.minutesBetween(
-            TeachingDay.START, TeachingDay.END) / SLOT_MINUTES;
+    // The axis shows the class periods (09:00, 10:30, 12:00, 13:30, 15:00;
+    // the day ends 16:30), in half-hour columns, three per period. It runs
+    // later only when a class of the intake does.
+    private static final int PERIOD_COLUMNS = ClassPeriods.LENGTH_MINUTES / SLOT_MINUTES;
+    private static final int DAY_COLUMNS = TeachingDay.minutesBetween(
+            START, ClassPeriods.DAY_END) / SLOT_MINUTES;
+    private int columns = DAY_COLUMNS;
     private static final int DAYS = TeachingDay.dayCount();
     private static final int LEFT = 96;
     private static final int TOP = 30;
@@ -139,6 +145,27 @@ public final class TimetableGrid extends JComponent {
         for (TimetableItem item : clashingItems) {
             clashing.add(item);
         }
+        LocalTime end = ClassPeriods.DAY_END;
+        if (catalog != null) {
+            for (TimetableSlot slot : catalog.slots()) {
+                if (slot.endTime().isAfter(end)) {
+                    end = slot.endTime();
+                }
+            }
+        }
+        for (TimetableItem item : items) {
+            if (item.slot().endTime().isAfter(end)) {
+                end = item.slot().endTime();
+            }
+        }
+        if (end.isAfter(TeachingDay.END)) {
+            end = TeachingDay.END;
+        }
+        int wanted = (TeachingDay.minutesBetween(START, end) + SLOT_MINUTES - 1) / SLOT_MINUTES;
+        if (wanted != columns) {
+            columns = wanted;
+            revalidate();
+        }
         repaint();
     }
 
@@ -153,12 +180,12 @@ public final class TimetableGrid extends JComponent {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(LEFT + SLOTS * MIN_SLOT_WIDTH + RIGHT_PAD,
+        return new Dimension(LEFT + columns * MIN_SLOT_WIDTH + RIGHT_PAD,
                 TOP + DAYS * MIN_ROW_HEIGHT + BOTTOM_PAD);
     }
 
     private double slotWidth() {
-        return (getWidth() - LEFT - RIGHT_PAD) / (double) SLOTS;
+        return (getWidth() - LEFT - RIGHT_PAD) / (double) columns;
     }
 
     private double rowHeight() {
@@ -399,15 +426,16 @@ public final class TimetableGrid extends JComponent {
         g.setFont(UIUtils.font(11, Font.BOLD));
         FontMetrics metrics = g.getFontMetrics();
         int bottom = (int) Math.round(TOP + DAYS * rowH);
-        for (int slot = 0; slot <= SLOTS; slot++) {
+        // A line and a label at every period start; faint half-hour lines.
+        for (int slot = 0; slot <= columns; slot++) {
             int x = (int) Math.round(LEFT + slot * slotWidth());
-            boolean hour = slot % 2 == 0;
-            g.setColor(hour ? UIUtils.BORDER : UIUtils.alpha(UIUtils.BORDER, 90));
+            boolean period = slot % PERIOD_COLUMNS == 0;
+            g.setColor(period ? UIUtils.BORDER : UIUtils.alpha(UIUtils.BORDER, 60));
             g.drawLine(x, TOP, x, bottom);
-            if (hour) {
+            if (period || slot == columns && columns % PERIOD_COLUMNS >= 2) {
                 String label = UIUtils.formatTime(START.plusMinutes(slot * SLOT_MINUTES));
                 int width = metrics.stringWidth(label);
-                int labelX = slot == 0 ? x : slot == SLOTS ? x - width : x - width / 2;
+                int labelX = slot == 0 ? x : slot == columns ? x - width : x - width / 2;
                 g.setColor(UIUtils.MUTED);
                 g.drawString(label, labelX, TOP - 10);
             }

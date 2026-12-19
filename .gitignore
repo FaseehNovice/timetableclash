@@ -1,5 +1,4 @@
 out/
 database.properties
-docs/
 commands.txt
-sql/data.sql
+.env

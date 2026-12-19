@@ -35,7 +35,6 @@ public class HashMap<K, V> {
         this.buckets = createBucketArray(this.capacity);
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private ArrayList<Entry<K, V>>[] createBucketArray(int size) {
         return (ArrayList<Entry<K, V>>[]) new ArrayList[size];
     }

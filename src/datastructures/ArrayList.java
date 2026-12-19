@@ -12,7 +12,6 @@ public class ArrayList<T> implements Iterable<T> {
     private T[] arr;
     private int size;
 
-    @SuppressWarnings("unchecked")
     public ArrayList(int capacity) {
         arr = (T[]) new Object[capacity > 0 ? capacity : DEFAULT_SIZE];
     }
@@ -21,7 +20,6 @@ public class ArrayList<T> implements Iterable<T> {
         this(DEFAULT_SIZE);
     }
 
-    @SafeVarargs
     public static <T> ArrayList<T> of(T... elements) {
         ArrayList<T> list = new ArrayList<>(Math.max(1, elements.length));
         for (T element : elements) {
@@ -127,7 +125,6 @@ public class ArrayList<T> implements Iterable<T> {
     public void ensureCapacity(int minimumCapacity) {
         if (minimumCapacity > arr.length) {
             int capacity = Math.max(minimumCapacity, arr.length * GROWING_FACTOR);
-            @SuppressWarnings("unchecked")
             T[] resized = (T[]) new Object[capacity];
             System.arraycopy(arr, 0, resized, 0, size);
             arr = resized;
@@ -135,7 +132,6 @@ public class ArrayList<T> implements Iterable<T> {
     }
 
     public void trimToSize() {
-        @SuppressWarnings("unchecked")
         T[] trimmed = (T[]) new Object[Math.max(1, size)];
         System.arraycopy(arr, 0, trimmed, 0, size);
         arr = trimmed;
@@ -156,7 +152,6 @@ public class ArrayList<T> implements Iterable<T> {
         if (size < 2) {
             return;
         }
-        @SuppressWarnings("unchecked")
         T[] buffer = (T[]) new Object[size];
         mergeSort(0, size, buffer, comparator);
     }

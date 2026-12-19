@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>university_timetable - ER diagram (crow's foot)</title>
+<style>
+  body { font-family: Segoe UI, sans-serif; margin: 24px; background: #fff; color: #1e293b; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #64748b; font-size: 13px; }
+  .mermaid { overflow: auto; }
+</style>
+</head>
+<body>
+<h1>university_timetable: ER diagram (crow's foot notation)</h1>
+<p>|| = exactly one &nbsp;·&nbsp; o{ = zero or many &nbsp;·&nbsp; PK primary key, FK foreign key, UK unique key. Use the browser's zoom (Ctrl + mouse wheel) to look closer.</p>
+<pre class="mermaid">
+erDiagram
+    programs ||--o{ intakes : "admits"
+    intakes ||--o{ curriculum : "studies"
+    courses ||--o{ curriculum : "appears in"
+    courses ||--o{ lab_theory : "has parts"
+    intakes ||--o{ sections : "is split into"
+    curriculum ||--o{ course_offerings : "offered as"
+    sections ||--o{ course_offerings : "takes"
+    course_offerings ||--o{ teacher_assignments : "staffed by"
+    lab_theory ||--o{ teacher_assignments : "for part"
+    teachers ||--o{ teacher_assignments : "assigned"
+    lab_theory ||--o{ timetable_slots : "taught in"
+    teachers ||--o{ timetable_slots : "teaches"
+    sections ||--o{ timetable_slots : "attends"
+
+    programs {
+        INT program_id PK
+        VARCHAR program_name UK
+    }
+    intakes {
+        INT intake_id PK
+        INT program_id FK "UK with intake_name"
+        VARCHAR intake_name UK "e.g. FA24"
+        INT intake_year
+        INT current_semester "1-8"
+    }
+    courses {
+        INT course_id PK
+        VARCHAR course_code UK
+        VARCHAR course_title
+        INT credit_hours
+    }
+    curriculum {
+        INT intake_id PK, FK
+        INT course_id PK, FK
+        INT semester_number "1-8"
+        BOOLEAN is_compulsory
+    }
+    lab_theory {
+        INT lab_theory_id PK "auto increment"
+        INT course_id FK "UK with session_type"
+        VARCHAR session_type UK "LAB or THEORY"
+        INT duration_minutes "whole 90-minute periods"
+        INT sessions_per_week
+    }
+    teachers {
+        INT teacher_id PK
+        VARCHAR teacher_name UK "TBA = placeholder"
+    }
+    sections {
+        INT section_id PK
+        INT intake_id FK "UK with section_name"
+        VARCHAR section_name UK "e.g. FA24-BCS-A or FA23-BCS-A G1"
+    }
+    course_offerings {
+        INT offering_id PK
+        INT intake_id FK "to curriculum and sections"
+        INT course_id FK "to curriculum"
+        VARCHAR section_name FK "to sections"
+    }
+    teacher_assignments {
+        INT assignment_id PK
+        INT offering_id FK "UK with lab_theory_id"
+        INT course_id FK
+        INT lab_theory_id FK
+        INT teacher_id FK
+    }
+    timetable_slots {
+        INT slot_id PK
+        INT lab_theory_id FK
+        INT teacher_id FK
+        INT intake_id FK "to intakes and sections"
+        VARCHAR section_name FK "to sections"
+        VARCHAR day_of_week "MONDAY-SATURDAY"
+        TIME start_time "a period start"
+        TIME end_time "by 16:30"
+    }
+</pre>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "default", er: { useMaxWidth: false } });
+</script>
+</body>
+</html>

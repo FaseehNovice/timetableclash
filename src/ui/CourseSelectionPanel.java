@@ -8,11 +8,11 @@ import model.CourseCatalog;
 import model.Intake;
 import ui.components.CourseCard;
 import ui.components.CustomButton;
+import ui.components.PlaceholderField;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.DefaultComboBoxModel;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -25,10 +25,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Comparator;
@@ -175,8 +172,15 @@ public final class CourseSelectionPanel extends JPanel {
         }
         ArrayList<Integer> years = yearSet.values();
         years.sort(Comparator.reverseOrder());
+        Integer keepYear = (Integer) yearBox.getSelectedItem();
         updatingCombos = true;
-        yearBox.setModel(new DefaultComboBoxModel<>(years.toArray(new Integer[years.size()])));
+        yearBox.removeAllItems();
+        for (Integer year : years) {
+            yearBox.addItem(year);
+        }
+        if (keepYear != null && years.contains(keepYear)) {
+            yearBox.setSelectedItem(keepYear); // a reload keeps the chosen intake
+        }
         updatingCombos = false;
         intakeChanged();
     }
@@ -413,30 +417,6 @@ public final class CourseSelectionPanel extends JPanel {
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6));
-        }
-    }
-
-    private static final class PlaceholderField extends JTextField {
-        private final String placeholder;
-
-        private PlaceholderField(String placeholder) {
-            this.placeholder = placeholder;
-        }
-
-        @Override
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            if (getText().isEmpty()) {
-                Graphics2D g = (Graphics2D) graphics.create();
-                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                        RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g.setColor(UIUtils.MUTED);
-                g.setFont(getFont().deriveFont(Font.ITALIC));
-                int y = (getHeight() - g.getFontMetrics().getHeight()) / 2
-                        + g.getFontMetrics().getAscent();
-                g.drawString(placeholder, getInsets().left, y);
-                g.dispose();
-            }
         }
     }
 }

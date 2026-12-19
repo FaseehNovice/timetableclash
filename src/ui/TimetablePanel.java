@@ -34,6 +34,7 @@ public final class TimetablePanel extends JPanel {
     private final CustomButton undoButton = CustomButton.secondary("Undo");
     private final CustomButton redoButton = CustomButton.secondary("Redo");
     private final CustomButton resetButton = CustomButton.secondary("Reset");
+    private final CustomButton adminButton = CustomButton.secondary("Admin");
 
     public TimetablePanel() {
         super(new BorderLayout(0, 10));
@@ -67,6 +68,10 @@ public final class TimetablePanel extends JPanel {
         actions.add(optimizeButton);
         actions.add(undoButton);
         actions.add(redoButton);
+        // Opens the Administration Portal from this window (same program).
+        adminButton.setToolTipText("Sign in to the Administration Portal to manage courses, "
+                + "teachers and the timetable");
+        actions.add(adminButton);
         actions.add(resetButton);
         titleRow.add(actions, BorderLayout.EAST);
         header.add(titleRow, BorderLayout.NORTH);
@@ -113,6 +118,10 @@ public final class TimetablePanel extends JPanel {
 
     public CustomButton redoButton() {
         return redoButton;
+    }
+
+    public CustomButton adminButton() {
+        return adminButton;
     }
 
     public CustomButton resetButton() {

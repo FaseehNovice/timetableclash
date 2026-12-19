@@ -5,7 +5,8 @@ public record Intake(
         String name,
         int year,
         int currentSemester,
-        String programName) {
+        String programName,
+        int programId) {
 
     public String season() {
         String upper = name.toUpperCase();

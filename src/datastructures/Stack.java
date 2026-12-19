@@ -6,7 +6,6 @@ public class Stack<T> {
     private T[] arr;
     private int top;
 
-    @SuppressWarnings("unchecked")
     public Stack(int size) {
         arr = (T[]) new Object[size > 0 ? size : DEFAULT_SIZE];
     }
@@ -17,7 +16,6 @@ public class Stack<T> {
 
     public void push(T object) {
         if (top == arr.length) {
-            @SuppressWarnings("unchecked")
             T[] bigger = (T[]) new Object[arr.length * 2];
             System.arraycopy(arr, 0, bigger, 0, top);
             arr = bigger;

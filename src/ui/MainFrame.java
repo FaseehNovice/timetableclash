@@ -118,6 +118,12 @@ public final class MainFrame extends JFrame {
         timetablePanel.undoButton().addActionListener(actions);
         timetablePanel.redoButton().addActionListener(actions);
         timetablePanel.resetButton().addActionListener(actions);
+        timetablePanel.adminButton().addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                openAdminPortal();
+            }
+        });
 
         JComponent root = getRootPane();
         bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK), "undo");
@@ -144,6 +150,28 @@ public final class MainFrame extends JFrame {
                 runCommand(command);
             }
         });
+    }
+
+    // Opens the portal's login window. When the portal closes, the intakes
+    // and the chosen intake's courses are reloaded, so the administrator's
+    // changes show here at once.
+    private void openAdminPortal() {
+        try {
+            boolean opened = ui.admin.AdminPortalLauncher.open(new Runnable() {
+                @Override
+                public void run() {
+                    showMessage("Administration portal closed. Timetable data reloaded.",
+                            Kind.INFO);
+                    loadIntakes();
+                }
+            });
+            if (!opened) {
+                showMessage("The administration portal is already open.", Kind.INFO);
+            }
+        } catch (IllegalStateException ex) {
+            showMessage("Cannot open the administration portal: " + ex.getMessage(),
+                    Kind.ERROR);
+        }
     }
 
     private void loadIntakes() {
