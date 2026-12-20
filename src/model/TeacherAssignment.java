@@ -1,6 +1,5 @@
 package model;
 
-// The teacher of one lab or theory part of an offering.
 public record TeacherAssignment(
         int id,
         int offeringId,

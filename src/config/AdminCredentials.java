@@ -12,13 +12,6 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.io.IOException;
 
-// The administrator login, read from the .env file in the folder the portal
-// is started from:
-//     ADMIN_USERNAME=ADMIN
-//     ADMIN_PASSWORD=change-me
-// Values are kept as char arrays, never as Strings, and are wiped by close().
-// Credentials are loaded for one login attempt and then wiped, so a changed
-// .env applies to the next attempt and nothing outlives the check.
 public final class AdminCredentials implements AutoCloseable {
     public static final String FILE_NAME = ".env";
     private static final String USERNAME_KEY = "ADMIN_USERNAME";
@@ -116,8 +109,6 @@ public final class AdminCredentials implements AutoCloseable {
         }
     }
 
-    // Compares in constant time, so the time taken does not reveal how many
-    // leading characters were right. The username is case-sensitive.
     public boolean matches(String enteredUser, char[] enteredPassword) {
         if (username == null || password == null) {
             throw new IllegalStateException("Credentials were already closed.");

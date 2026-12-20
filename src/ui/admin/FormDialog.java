@@ -18,13 +18,8 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-// A modal form: labelled fields, an inline error area and Save/Cancel. The
-// save runs in the background; the Save button stays disabled until it
-// finishes, so a form cannot be submitted twice. Rule violations appear in
-// the form and leave it open for correction.
 public final class FormDialog {
     public interface Submit {
-        // Does the change; returns the success message.
         String run() throws Exception;
     }
 
@@ -87,7 +82,6 @@ public final class FormDialog {
         fields.add(component, c);
     }
 
-    // A full-width component under the fields (a hint, a grid, a table).
     public void addWide(JComponent component) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
@@ -114,7 +108,6 @@ public final class FormDialog {
         return dialog;
     }
 
-    // Shows the form; true when the change was saved.
     public boolean open() {
         dialog.pack();
         dialog.setMinimumSize(new Dimension(520, dialog.getHeight()));

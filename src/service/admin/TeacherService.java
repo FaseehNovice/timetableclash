@@ -54,7 +54,6 @@ public final class TeacherService {
         });
     }
 
-    // Adds a teacher under the next free id; returns that id.
     public int create(String nameText) throws SQLException, ValidationException {
         String name = Inputs.text(nameText, "Teacher name", 160);
         return runner.write(new TransactionRunner.Work<Integer>() {
@@ -108,8 +107,6 @@ public final class TeacherService {
         });
     }
 
-    // Refuses while the teacher still has assignments or classes: those have
-    // to be reassigned first (reassignAll) or removed in their own screens.
     public void delete(int id) throws SQLException, ValidationException {
         runner.write(new TransactionRunner.Work<Void>() {
             @Override
@@ -132,8 +129,6 @@ public final class TeacherService {
         });
     }
 
-    // Hands every assignment and class of one teacher to another, in one
-    // transaction, after checking the new teacher is free at all those times.
     public int reassignAll(int fromId, int toId) throws SQLException, ValidationException {
         if (fromId == toId) {
             throw new ValidationException("Choose a different teacher to reassign to.");
@@ -141,8 +136,6 @@ public final class TeacherService {
         return runner.write(new TransactionRunner.Work<Integer>() {
             @Override
             public Integer run(Connection connection) throws SQLException, ValidationException {
-                // Lock both rows in id order, so two reassignments can never
-                // wait for each other.
                 teacherDAO.find(connection, Math.min(fromId, toId), true);
                 teacherDAO.find(connection, Math.max(fromId, toId), true);
                 Teacher from = teacherDAO.find(connection, fromId, false);
@@ -190,8 +183,6 @@ public final class TeacherService {
         });
     }
 
-    // The class periods (09:00, 10:30, 12:00, 13:30, 15:00) in which the
-    // teacher has no class, one entry per run of free periods per day.
     public static ArrayList<FreePeriod> freePeriods(ArrayList<AdminSlot> classes) {
         ArrayList<FreePeriod> free = new ArrayList<>();
         for (int day = 0; day < TeachingDay.dayCount(); day++) {

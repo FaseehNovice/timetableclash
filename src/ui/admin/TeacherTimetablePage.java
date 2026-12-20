@@ -24,8 +24,6 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-// A teacher's whole week from the saved timetable: their classes (theory and
-// lab in different colours, clashes in red) and the free periods between.
 public final class TeacherTimetablePage extends AdminPage {
     private final JComboBox<Teacher> teacher = AdminUI.combo();
     private final JLabel summary = AdminUI.muted(" ");
@@ -233,7 +231,7 @@ public final class TeacherTimetablePage extends AdminPage {
                     }
                 }
                 grid.setSlots(week, clash);
-                grid.setFree(new ArrayList<>()); // free time = the empty grid; listed on the right
+                grid.setFree(new ArrayList<>());
                 classModel.setRows(week);
                 freeModel.setRows(free);
                 int minutes = 0;

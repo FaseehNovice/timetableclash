@@ -20,7 +20,6 @@ final class SqlUtil {
         return text.toString();
     }
 
-    // Binds every value as a parameter: user input never becomes SQL text.
     static void bind(PreparedStatement statement, Object... values) throws SQLException {
         for (int i = 0; i < values.length; i++) {
             Object value = values[i];
@@ -77,7 +76,6 @@ final class SqlUtil {
         }
     }
 
-    // Escapes % and _ so a value can be used as a literal LIKE prefix.
     static String likePrefix(String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }

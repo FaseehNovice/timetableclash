@@ -8,12 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-// Sections of an intake. Offerings and timetable classes refer to a section
-// by (intake_id, section_name), so a rename or delete always changes them in
-// the same transaction.
 public final class SectionDAO {
-    // Offered courses of the section with a part that has no real teacher
-    // (no assignment, or the TBA placeholder), as on the dashboard.
     private static final String WITHOUT_TEACHER = "(SELECT COUNT(*) FROM course_offerings co "
             + "WHERE co.intake_id=s.intake_id AND co.section_name=s.section_name "
             + "AND EXISTS (SELECT 1 FROM lab_theory lt WHERE lt.course_id=co.course_id "
@@ -30,7 +25,6 @@ public final class SectionDAO {
             + WITHOUT_TEACHER + " AS without_teacher "
             + "FROM sections s JOIN intakes i ON i.intake_id=s.intake_id ";
 
-    // intakeId 0 = every intake.
     public ArrayList<Section> find(Connection connection, int intakeId, String placeholder)
             throws SQLException {
         String sql = SELECT + "WHERE (?=0 OR s.intake_id=?) ORDER BY i.intake_year DESC, "
@@ -55,13 +49,11 @@ public final class SectionDAO {
         }
     }
 
-    // Locks the section row so two administrators cannot change it at once.
     public boolean lock(Connection connection, int sectionId) throws SQLException {
         return SqlUtil.exists(connection,
                 "SELECT 1 FROM sections WHERE section_id=? FOR UPDATE", sectionId);
     }
 
-    // The intake a section name belongs to, or 0 when no section has it.
     public int intakeOf(Connection connection, String name) throws SQLException {
         return SqlUtil.queryInt(connection,
                 "SELECT intake_id FROM sections WHERE section_name=?", name);
@@ -87,7 +79,6 @@ public final class SectionDAO {
         }
     }
 
-    // The elective groups of a section: "FA23-BCS-A G1", "FA23-BCS-A G2"...
     public ArrayList<Section> groupsOf(Connection connection, int intakeId, String base,
                                        String placeholder) throws SQLException {
         String sql = SELECT + "WHERE s.intake_id=? AND s.section_name LIKE ? "
@@ -105,8 +96,6 @@ public final class SectionDAO {
                 "INSERT INTO sections (intake_id, section_name) VALUES (?,?)", intakeId, name);
     }
 
-    // Moves the section's offerings and classes to another (existing)
-    // section of the same intake.
     public void moveContents(Connection connection, int intakeId, String from, String to)
             throws SQLException {
         SqlUtil.update(connection, "UPDATE course_offerings SET section_name=? "
@@ -115,8 +104,6 @@ public final class SectionDAO {
                 + "WHERE intake_id=? AND section_name=?", to, intakeId, from);
     }
 
-    // Deletes the section's classes, then its offerings' teacher assignments,
-    // then its offerings. Returns the number of classes deleted.
     public int deleteContents(Connection connection, int intakeId, String name)
             throws SQLException {
         int classes = SqlUtil.update(connection, "DELETE FROM timetable_slots "
@@ -133,7 +120,6 @@ public final class SectionDAO {
         return SqlUtil.update(connection, "DELETE FROM sections WHERE section_id=?", sectionId);
     }
 
-    // Sections that hold no offering and no class; deleted with their intake.
     public int deleteEmpty(Connection connection, int intakeId) throws SQLException {
         return SqlUtil.update(connection, "DELETE FROM sections s WHERE s.intake_id=? "
                 + "AND NOT EXISTS (SELECT 1 FROM course_offerings co "

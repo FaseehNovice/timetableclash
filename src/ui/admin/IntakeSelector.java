@@ -12,9 +12,6 @@ import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-// Program → intake → semester pickers, laid out like the optimizer's
-// session/year pickers (caption row above combo row). Choosing an intake
-// selects the semester it is in now. Shows program names, never raw ids.
 public final class IntakeSelector extends JPanel {
     private final JComboBox<Program> program = AdminUI.combo();
     private final JComboBox<Intake> intake = AdminUI.combo();
@@ -39,8 +36,6 @@ public final class IntakeSelector extends JPanel {
         this(allowAllSemesters, true);
     }
 
-    // withSemester false: only program and intake; semester() is then the
-    // intake's current semester (the one its timetable is for).
     public IntakeSelector(boolean allowAllSemesters, boolean withSemester) {
         super(new GridLayout(2, withSemester ? 3 : 2, 10, 4));
         this.allowAllSemesters = allowAllSemesters;
@@ -108,7 +103,6 @@ public final class IntakeSelector extends JPanel {
         listener = value;
     }
 
-    // Keeps the current choice when it still exists.
     public void setData(ArrayList<Program> programs, ArrayList<Intake> allIntakes) {
         Program oldProgram = (Program) program.getSelectedItem();
         Intake oldIntake = (Intake) intake.getSelectedItem();
@@ -130,7 +124,6 @@ public final class IntakeSelector extends JPanel {
         }
     }
 
-    // Selects an intake (and its program) by id; semester 0 = its current one.
     public void select(int intakeId, int semesterNumber) {
         for (Intake i : intakes) {
             if (i.id() != intakeId) {
@@ -153,7 +146,6 @@ public final class IntakeSelector extends JPanel {
         return (Intake) intake.getSelectedItem();
     }
 
-    // 0 = every semester.
     public int semester() {
         if (!withSemester) {
             return selectedIntake() == null ? -1 : selectedIntake().currentSemester();

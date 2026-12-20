@@ -16,6 +16,7 @@ private final PlacementService placementService = new PlacementService();   // b
 private final TimetableEditHistory history = new TimetableEditHistory();    // backend: undo/redo
 private final CourseSelectionPanel selectionPanel = new CourseSelectionPanel(); // left view
 private final TimetablePanel timetablePanel = new TimetablePanel();             // right view
+private final AdvisorChatPanel advisorPanel = new AdvisorChatPanel();           // advisor drawer (far right)
 
 private CourseCatalog catalog;                 // loaded intake (null while loading)
 private HashSet<Integer> selected = new HashSet<>();     // selected course ids (datastructures.HashSet)
@@ -36,6 +37,7 @@ setMinimumSize(new Dimension(1100, 700));
 int leftWidth = Math.max(390, Math.min(520, (int) (screenWidth * 0.27)));  // left panel: 27% of screen, 390–520 px
 add(selectionPanel, BorderLayout.WEST);
 add(timetablePanel, BorderLayout.CENTER);
+add(advisorPanel, BorderLayout.EAST);              // hidden until the Advisor button is pressed
 wire();                                            // connect events
 history.reset(new EditSnapshot(current, selected)); // history starts with the empty timetable
 refresh();                                         // draw the empty state
@@ -382,7 +384,20 @@ A small `TransferHandler`:
 - `createTransferable` → `new StringSelection(payload.get())`, or `null` to cancel the drag
 - `exportDone` → runs the optional callback (the grid uses it to un-fade the dragged block)
 
-## 9. Small helpers
+## 9. `AdvisorChatPanel.java`: the Fasha chat drawer
+
+[AdvisorChatPanel.java](../../src/ui/AdvisorChatPanel.java). A chatbot that helps a student of any program or university in the database decide whether to drop or keep a course and which electives to pick. It only **advises**: it never changes the selection, the timetable or the database.
+
+- **Shown on demand.** `BorderLayout.EAST` of the main window, hidden at start. The header shows only the name "Fasha" and the **New chat** / **Hide** buttons; the system prompt tells the model its name is Fasha, that it was built by Faseeh Ur Rehman and Shaheer Zeb Khan, and that it serves every program and university whose timetables are in the database (the snapshot names which). The **Fasha** button next to **Optimize** (`TimetablePanel.advisorButton()`) calls `setExpanded(!isExpanded())`; **Hide** in the drawer's header closes it. `setExpanded` toggles visibility and `revalidate()`s the parent; the width is 22% of the screen, 330–420 px. Hiding keeps the conversation.
+- **Live context.** `MainFrame.refresh()` calls `setContext(catalog, current, selected, clashes)` after every change, passing the clash map it has just built with `ClashAnalyzer`. The panel keeps a copy of the selection. Changing intake **keeps** the conversation and only adds a note "Now looking at intake …"; every question is sent with the snapshot of the intake on screen at that moment.
+- **Asking.** `ask(question)` (Send or Enter) prints the question, adds it to `history` (a `datastructures.ArrayList<AdvisorMessage>`), builds the text snapshot with `AdvisorContextBuilder.build(...)` on the EDT, then runs a `SwingWorker` whose `doInBackground` reloads `.env` (`AdvisorConfig.load()`) and calls `AdvisorClient.ask(...)`. While it runs, the line "Fasha is thinking… (N s)" in the chat is rewritten every second by a `javax.swing.Timer`.
+- **Status line.** The small line under the input is hidden normally. It shows only when something needs attention: "Fasha is off. …" (no key) or a countdown after a quota or connection error.
+- **Stop.** While waiting, Send becomes **Stop**: it cancels the worker (interrupting `HttpClient.send`), removes the question from the history and says so.
+- **Failures** (`AdvisorException.Reason`): the question is taken out of the history (it stays on screen) and the error is printed. `NOT_CONFIGURED` (no key, or key rejected) disables sending until **Check again** finds a key; `RATE_LIMITED` (HTTP 429) and `OFFLINE` start a countdown during which sending is disabled; `BUSY` (HTTP 5xx or no answer in 60 s) can be retried at once.
+- **Stale answers.** A `request` counter, as in `MainFrame`: **Stop** and **New chat** increment it, so an answer still on its way is thrown away. A note that arrives while waiting (intake change) is held and printed after the answer, so it never lands inside the "thinking" line.
+- **Text.** A read-only `JTextPane`; replies get light Markdown (`**bold**`, `-`/`*` bullets, `#` headings).
+
+## 10. Small helpers
 
 | Class | Notes |
 |---|---|

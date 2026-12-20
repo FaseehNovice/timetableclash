@@ -1,7 +1,6 @@
 package model;
 
 public record Teacher(int id, String name) {
-    // The row the timetable uses for classes whose teacher is not known yet.
     public static final String PLACEHOLDER_NAME = "TBA";
 
     public boolean isPlaceholder() {

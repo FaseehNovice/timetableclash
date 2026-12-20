@@ -31,6 +31,7 @@ public final class TimetablePanel extends JPanel {
     private final NotificationComponent notification = new NotificationComponent();
     private final JLabel summary = new JLabel(" ");
     private final CustomButton optimizeButton = new CustomButton("Optimize");
+    private final CustomButton advisorButton = CustomButton.secondary("Fasha");
     private final CustomButton undoButton = CustomButton.secondary("Undo");
     private final CustomButton redoButton = CustomButton.secondary("Redo");
     private final CustomButton resetButton = CustomButton.secondary("Reset");
@@ -66,9 +67,10 @@ public final class TimetablePanel extends JPanel {
         redoButton.setToolTipText("Redo (Ctrl+Y)");
         resetButton.setToolTipText("Return to the last optimized timetable");
         actions.add(optimizeButton);
+        advisorButton.setToolTipText("Open or close the Fasha chat (course advice)");
+        actions.add(advisorButton);
         actions.add(undoButton);
         actions.add(redoButton);
-        // Opens the Administration Portal from this window (same program).
         adminButton.setToolTipText("Sign in to the Administration Portal to manage courses, "
                 + "teachers and the timetable");
         actions.add(adminButton);
@@ -110,6 +112,10 @@ public final class TimetablePanel extends JPanel {
 
     public CustomButton optimizeButton() {
         return optimizeButton;
+    }
+
+    public CustomButton advisorButton() {
+        return advisorButton;
     }
 
     public CustomButton undoButton() {

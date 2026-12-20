@@ -20,9 +20,6 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalTime;
 
-// Timetable slots. Every save is checked here, inside the same transaction
-// that writes it, against all scheduling rules; the screens only help the
-// administrator pick valid values.
 public final class ScheduleService {
     private final TransactionRunner runner;
     private final OfferingDAO offeringDAO = new OfferingDAO();
@@ -36,13 +33,10 @@ public final class ScheduleService {
         this.runner = runner;
     }
 
-    // True when two sections have students in common (a section and its
-    // elective groups); screens use it to show the classes that matter.
     public static boolean shareStudents(String a, String b) {
         return ConflictRules.shareStudents(a, b);
     }
 
-    // section null = every section of the intake.
     public ArrayList<AdminSlot> slotsForIntake(int intakeId, String section)
             throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<ArrayList<AdminSlot>>() {
@@ -79,8 +73,6 @@ public final class ScheduleService {
         });
     }
 
-    // Every rule the request breaks; empty when it can be saved. Changes
-    // nothing, so screens can show problems before the administrator saves.
     public ArrayList<String> check(SlotRequest request) throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<ArrayList<String>>() {
             @Override
@@ -90,7 +82,6 @@ public final class ScheduleService {
         });
     }
 
-    // Saves a new class (slotId 0) or moves an existing one. Returns its id.
     public int save(SlotRequest request) throws SQLException, ValidationException {
         return runner.write(new TransactionRunner.Work<Integer>() {
             @Override
@@ -127,9 +118,6 @@ public final class ScheduleService {
         });
     }
 
-    // lock = true takes row locks in a fixed order (intake, teacher, offering,
-    // slot) so two administrators saving at once are checked one after the
-    // other and cannot both book the same time.
     private ArrayList<String> problems(Connection connection, SlotRequest request, boolean lock)
             throws SQLException {
         ArrayList<String> problems = new ArrayList<>();

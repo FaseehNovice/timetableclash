@@ -18,8 +18,6 @@ public final class CourseDAO {
         this.database = database;
     }
 
-    // For the administration portal, whose services pass their own Connection
-    // to every method so several calls can share one transaction.
     public CourseDAO() {
         this(null);
     }
@@ -117,8 +115,6 @@ public final class CourseDAO {
             }
         }
     }
-
-    // ----- Administration portal -----
 
     public ArrayList<CourseSummary> findAllSummaries(Connection connection) throws SQLException {
         String sql = "SELECT c.course_id, c.course_code, c.course_title, c.credit_hours, "

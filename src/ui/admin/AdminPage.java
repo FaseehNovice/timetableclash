@@ -13,11 +13,6 @@ import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Font;
 
-// One screen of the portal: a header (title, subtitle, actions) above a body,
-// laid out like the optimizer's timetable panel. Database work goes through
-// run(), which keeps it off the Swing thread, shows the busy indicator and
-// disables the screen's action buttons until it finishes, so a click cannot
-// be submitted twice.
 public abstract class AdminPage extends JPanel {
     protected interface Job<T> {
         T call() throws Exception;
@@ -41,8 +36,6 @@ public abstract class AdminPage extends JPanel {
         setBackground(UIUtils.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
 
-        // One row: title and summary on the left, the notification bar in the
-        // middle, the screen's buttons on the right.
         JPanel titleRow = AdminUI.transparent(new BorderLayout(16, 0));
         JPanel titles = AdminUI.transparent(new BorderLayout(0, 0));
         titles.add(AdminUI.title(title), BorderLayout.WEST);
@@ -57,14 +50,11 @@ public abstract class AdminPage extends JPanel {
         add(titleRow, BorderLayout.NORTH);
     }
 
-    // The window's notification bar moves into the header of the screen
-    // being shown, where the optimizer shows its own notifications.
     void showStatus(JComponent status) {
         statusSlot.add(status, BorderLayout.CENTER);
         statusSlot.revalidate();
     }
 
-    // Called each time the screen is shown.
     public void onShow(Object argument) {
         refresh();
     }
@@ -81,7 +71,6 @@ public abstract class AdminPage extends JPanel {
         guard(action);
     }
 
-    // Disabled while this screen's database work runs.
     protected void guard(JComponent component) {
         guarded.add(component);
     }
@@ -135,7 +124,6 @@ public abstract class AdminPage extends JPanel {
         context.notify(message, Kind.SUCCESS);
     }
 
-    // Lets subclasses keep buttons disabled that need a selection.
     protected void updateGuarded() {
         boolean idle = running == 0;
         for (JComponent component : guarded) {

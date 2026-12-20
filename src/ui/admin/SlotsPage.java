@@ -50,15 +50,6 @@ import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.function.Consumer;
 
-// The timetable manager. Pick an intake and a section: the section's week
-// fills the screen, its courses are listed on the left. Select a course to
-// bring its classes forward, then
-//   - drag a class to another day or time (checked while dragging, saved
-//     on drop),
-//   - click a free period to add a class there,
-//   - click a class to fine-tune or delete it in the editor below the list.
-// Every save goes through ScheduleService, which checks all the rules again
-// inside its transaction.
 public final class SlotsPage extends AdminPage {
     private static final Color ERROR_TEXT = new Color(252, 165, 165);
     private static final Color OK_TEXT = new Color(134, 239, 172);
@@ -68,7 +59,6 @@ public final class SlotsPage extends AdminPage {
     private static final int FORM_HEIGHT = 312;
     private final JComboBox<String> section = AdminUI.combo();
     private JComponent editorCard;
-    // The section's courses: one row per offering, parts as "scheduled/required".
     private final RowTableModel<OfferingRow> courseModel =
             new RowTableModel<OfferingRow>("Course", "Theory", "Lab", "Teacher") {
                 @Override
@@ -85,7 +75,6 @@ public final class SlotsPage extends AdminPage {
     private final JLabel notOffered = AdminUI.muted(" ");
     private final CustomButton setUp = CustomButton.secondary("Set up a course…");
 
-    // Editor (below the course list)
     private final CardLayout editorCards = new CardLayout();
     private final JPanel editor = AdminUI.transparent(editorCards);
     private final JTextArea hint = AdminDialogs.text(" ");
@@ -101,7 +90,6 @@ public final class SlotsPage extends AdminPage {
     private final CustomButton cancel = CustomButton.secondary("Cancel");
     private final CustomButton delete = new CustomButton("Delete", UIUtils.DANGER);
 
-    // Week (or list) of the section
     private final WeeklyGrid grid = new WeeklyGrid();
     private final JLabel gridTitle = AdminUI.heading(" ");
     private final JLabel gridSubtitle = AdminUI.muted(" ");
@@ -142,7 +130,6 @@ public final class SlotsPage extends AdminPage {
     private Object pending;
     private AdminSlot pendingEdit;
     private CourseOffering pendingOffering;
-    // A section to open, from the Sections page.
     private String pendingSection;
     private SlotRequest pendingDrag;
 
@@ -163,7 +150,6 @@ public final class SlotsPage extends AdminPage {
         for (int i = 0; i < TeachingDay.dayCount(); i++) {
             day.addItem(TeachingDay.day(i));
         }
-        // Classes start only at the class periods: 09:00, 10:30, 12:00, 13:30, 15:00.
         for (int i = 0; i < ClassPeriods.COUNT; i++) {
             start.addItem(ClassPeriods.start(i));
         }
@@ -204,11 +190,7 @@ public final class SlotsPage extends AdminPage {
         updateGuarded();
     }
 
-    // ------------------------------------------------------------------ layout
-
     private JComponent buildBody() {
-        // Top: program, intake, section.
-        // Same grid as the program and intake pickers, so all three line up.
         JPanel sectionBox = AdminUI.transparent(new java.awt.GridLayout(2, 1, 0, 4));
         sectionBox.add(AdminUI.caption("Section"));
         sectionBox.add(section);
@@ -217,7 +199,6 @@ public final class SlotsPage extends AdminPage {
         top.add(javax.swing.Box.createHorizontalStrut(10));
         top.add(sectionBox);
 
-        // Left: the section's courses, then the editor.
         AdminUI.widths(courseList, 95, 55, 45, 0);
         AdminUI.emptyText(courseList, "No courses offered to this section.");
         JPanel coursesBox = AdminUI.transparent(new BorderLayout(0, 8));
@@ -239,7 +220,6 @@ public final class SlotsPage extends AdminPage {
         left.add(editorCard, BorderLayout.SOUTH);
         left.setPreferredSize(new Dimension(330, 400));
 
-        // Right: the week.
         grid.setLabel(WeeklyGrid.Label.SECTION);
         grid.setBusyShading(true);
         grid.setEmptyMessage("Choose an intake and a section to see its week.");
@@ -333,8 +313,6 @@ public final class SlotsPage extends AdminPage {
             }
         };
     }
-
-    // ------------------------------------------------------------------ events
 
     private void wire(CustomButton refresh) {
         selector.setListener(new Runnable() {
@@ -483,8 +461,6 @@ public final class SlotsPage extends AdminPage {
         return true;
     }
 
-    // ------------------------------------------------------------------ loading
-
     @Override
     public void onShow(Object argument) {
         pending = argument;
@@ -523,7 +499,6 @@ public final class SlotsPage extends AdminPage {
         });
     }
 
-    // The intake's offered courses (current semester) and all its classes.
     private void loadIntake() {
         Intake intake = selector.selectedIntake();
         int request = ++loadRequest;
@@ -606,7 +581,6 @@ public final class SlotsPage extends AdminPage {
         sectionChanged();
     }
 
-    // Fills the course list and the week for the chosen section.
     private void sectionChanged() {
         String chosen = (String) section.getSelectedItem();
         Integer keepOffering = pendingEdit != null ? null : pendingOffering != null
@@ -676,8 +650,6 @@ public final class SlotsPage extends AdminPage {
         }
     }
 
-    // A course was (de)selected: its teachers' other classes become the
-    // hatched "busy" band.
     private void courseChanged() {
         teacherBusy = new ArrayList<>();
         updateView();
@@ -732,7 +704,7 @@ public final class SlotsPage extends AdminPage {
     private void updateView() {
         HashSet<Integer> focus = new HashSet<>();
         if (selectedRow != null) {
-            focus.add(-1); // keeps the others dimmed while the course has no classes
+            focus.add(-1);
             for (AdminSlot slot : sectionClasses) {
                 if (belongsTo(slot, selectedRow)) {
                     focus.add(slot.id());
@@ -802,8 +774,6 @@ public final class SlotsPage extends AdminPage {
         courseChanged();
     }
 
-    // ------------------------------------------------------------------ editor
-
     private void showHint() {
         editorOpen = false;
         StringBuilder text = new StringBuilder();
@@ -857,8 +827,6 @@ public final class SlotsPage extends AdminPage {
         }
         part.setEnabled(slot == null && row.parts().size() > 1);
         day.setSelectedItem(dayName.toUpperCase());
-        // A class saved before the periods existed opens at the period it
-        // falls in, so saving it moves it onto the periods.
         start.setSelectedItem(ClassPeriods.isStart(from) ? from
                 : ClassPeriods.start(ClassPeriods.periodAt(from)));
         combined.setSelected(false);
@@ -967,7 +935,6 @@ public final class SlotsPage extends AdminPage {
                 r.dayOfWeek(), r.startTime(), r.endTime(), true);
     }
 
-    // Live check of the editor (read-only, same rules as the save).
     private void runCheck() {
         SlotRequest request = editorRequest();
         if (!editorOpen || request == null) {
@@ -1008,7 +975,6 @@ public final class SlotsPage extends AdminPage {
         }.execute();
     }
 
-    // Live check while a class is dragged: colours the ghost green or red.
     private void runDragCheck() {
         SlotRequest request = pendingDrag;
         if (request == null) {
@@ -1059,13 +1025,9 @@ public final class SlotsPage extends AdminPage {
         problems.setText(text.toString().trim());
     }
 
-    // ------------------------------------------------------------------ saving
-
     private record DropOutcome(int savedId, ArrayList<String> problems, boolean combinedOk) {
     }
 
-    // A dropped class: saved when it fits; when only a combined class would
-    // fit, the administrator is asked; otherwise the problems are shown.
     private void moveByDrag(AdminSlot slot, String dayName, LocalTime from, LocalTime to) {
         SlotRequest request = moveRequest(slot, dayName, from, to, false);
         if (request == null) {
@@ -1175,16 +1137,12 @@ public final class SlotsPage extends AdminPage {
         });
     }
 
-    // ------------------------------------------------------------------ course table
-
     private static String courseLabel(OfferingRow row) {
         String section = row.offering().sectionName();
         int space = section.indexOf(' ');
         return row.offering().courseCode() + (space < 0 ? "" : "  " + section.substring(space + 1));
     }
 
-    // "2/2" in green when complete, amber when partly scheduled, muted when
-    // nothing is scheduled; blank when the course has no such part.
     private Object partCount(OfferingRow row, boolean lab) {
         for (LabTheory p : row.parts()) {
             if (p.isLab() == lab) {

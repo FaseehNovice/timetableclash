@@ -9,10 +9,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-// Which courses an intake studies, and in which semester.
 public final class CurriculumDAO {
 
-    // semester 0 means every semester.
     public ArrayList<CurriculumEntry> find(Connection connection, int intakeId, int semester)
             throws SQLException {
         String sql = "SELECT cu.intake_id, cu.semester_number, cu.is_compulsory, "
@@ -50,7 +48,6 @@ public final class CurriculumDAO {
         }
     }
 
-    // Courses that are not yet in this intake's curriculum.
     public ArrayList<Course> findCoursesOutside(Connection connection, int intakeId)
             throws SQLException {
         String sql = "SELECT c.course_id, c.course_code, c.course_title, c.credit_hours "

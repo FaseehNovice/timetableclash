@@ -10,8 +10,6 @@ import javax.swing.plaf.ColorUIResource;
 import java.awt.Color;
 import java.awt.Font;
 
-// The optimizer's theme (ui.Theme) plus the few Swing widgets only the
-// portal uses: password fields, text areas, check boxes and dialogs.
 public final class AdminTheme {
     private AdminTheme() {
     }

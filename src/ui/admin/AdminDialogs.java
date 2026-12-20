@@ -18,8 +18,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 
-// Confirmation and message dialogs in the app's style (the standard option
-// pane would use the default look-and-feel buttons).
 public final class AdminDialogs {
     private AdminDialogs() {
     }
@@ -86,7 +84,6 @@ public final class AdminDialogs {
 
     private static void layout(JDialog dialog, String title, String message, Color accent,
                                JComponent... buttons) {
-        // The button colour (red for destructive actions) carries the meaning.
         JPanel root = new JPanel(new BorderLayout(0, 14));
         root.setBackground(UIUtils.BACKGROUND);
         root.setBorder(BorderFactory.createEmptyBorder(20, 22, 16, 22));

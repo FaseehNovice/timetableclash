@@ -26,8 +26,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-// Which courses an intake studies in each semester, and whether they are
-// compulsory or electives.
 public final class CurriculumPage extends AdminPage {
     private final IntakeSelector selector = new IntakeSelector(true);
     private final RowTableModel<CurriculumEntry> model =
@@ -71,7 +69,6 @@ public final class CurriculumPage extends AdminPage {
 
         JPanel filters = AdminUI.transparent(new BorderLayout(14, 0));
         filters.add(selector, BorderLayout.WEST);
-        // Same two-row grid as the pickers, so the labels and fields line up.
         search.setPreferredSize(new Dimension(220, 32));
         JPanel searchBox = AdminUI.transparent(new java.awt.GridLayout(2, 1, 0, 4));
         searchBox.add(AdminUI.caption("Search"));

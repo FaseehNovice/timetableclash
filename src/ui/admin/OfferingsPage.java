@@ -39,9 +39,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.regex.Pattern;
 
-// Which curriculum courses are actually offered to which section, and who
-// teaches each lab/theory part. A curriculum course is "Not offered" until an
-// offering is created for it.
 public final class OfferingsPage extends AdminPage {
     private static final String[] STATUS_FILTERS = {"All statuses", "Not offered",
             "Not assigned", "Partly assigned", "Assigned", "No sessions defined"};
@@ -501,8 +498,6 @@ public final class OfferingsPage extends AdminPage {
         });
     }
 
-    // ----- Teacher assignment -----
-
     private void assignTeachers() {
         OfferingRow row = selected();
         if (row == null || !row.offered()) {
@@ -530,9 +525,6 @@ public final class OfferingsPage extends AdminPage {
 
     private static final Teacher NONE = new Teacher(0, "— not assigned —");
 
-    // One teacher picker per lab/theory part, and the chosen teacher's week:
-    // their saved classes (grey), free periods (teal) and this part's classes
-    // (red where the teacher is already busy).
     private final class AssignDialog {
         private final OfferingRow row;
         private final ArrayList<AdminSlot> ownClasses;
@@ -634,8 +626,6 @@ public final class OfferingsPage extends AdminPage {
                     + "teacher." : ".");
         }
 
-        // Loads the chosen teacher's saved week and marks clashes with this
-        // part's scheduled classes.
         private void preview(LabTheory part, JComboBox<Teacher> picker) {
             Teacher teacher = (Teacher) picker.getSelectedItem();
             int request = ++previewRequest;

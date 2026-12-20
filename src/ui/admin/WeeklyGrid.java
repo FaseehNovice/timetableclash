@@ -28,32 +28,15 @@ import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.function.Consumer;
 
-// A week view (Monday–Saturday) drawn like the optimizer's timetable grid.
-// The time axis shows the five class periods (09:00, 10:30, 12:00, 13:30,
-// 15:00; the day ends at 16:30); it grows towards 20:00 only when a class
-// saved before the periods existed runs later. It shows:
-//   - classes (theory blue, lab purple, clashing red),
-//   - "busy" classes from elsewhere (grey, e.g. the teacher's other classes),
-//   - free periods (teal tint),
-//   - a proposed class as a dashed outline (green if it fits, red if not).
-// Classes that run in parallel are drawn side by side in lanes.
-// Two optional modes keep a busy week readable:
-//   - focus: only the given classes are drawn in full colour; the others
-//     are dimmed (e.g. the chosen offering inside its section's week);
-//   - busy shading: "busy" classes are drawn as a hatched band behind the
-//     classes instead of as blocks, so they never take a lane.
 public final class WeeklyGrid extends JComponent {
     public enum Label { SECTION, TEACHER }
 
-    // Dragging a class: called while it moves (snapped to period starts) and
-    // when it is dropped somewhere else.
     public interface DragHandler {
         void dragging(AdminSlot slot, String day, LocalTime start, LocalTime end);
 
         void dropped(AdminSlot slot, String day, LocalTime start, LocalTime end);
     }
 
-    // A click on an empty part of the grid: the start of the period clicked.
     public interface CellHandler {
         void clicked(String day, LocalTime time);
     }
@@ -69,7 +52,6 @@ public final class WeeklyGrid extends JComponent {
     private static final int RIGHT_PAD = 10;
     private static final int BOTTOM_PAD = 8;
 
-    // Half-hour columns shown: the class periods, more if a class runs later.
     private int columns = DAY_COLUMNS;
     private ArrayList<AdminSlot> slots = new ArrayList<>();
     private ArrayList<AdminSlot> busy = new ArrayList<>();
@@ -98,8 +80,6 @@ public final class WeeklyGrid extends JComponent {
     private boolean proposalChecking;
     private String proposalText;
     private HashMap<AdminSlot, Rectangle> layout = new HashMap<>();
-    // A combined class (one part, one time, several sections) is drawn once;
-    // this maps the drawn slot to every section's slot.
     private HashMap<AdminSlot, ArrayList<AdminSlot>> groups = new HashMap<>();
 
     public WeeklyGrid() {
@@ -213,8 +193,6 @@ public final class WeeklyGrid extends JComponent {
         repaint();
     }
 
-    // The class periods, plus whole half hours up to the latest class that
-    // runs past 16:30 (saved before the periods existed).
     private void updateColumns() {
         LocalTime end = ClassPeriods.DAY_END;
         ArrayList<AdminSlot> all = slots.copy();
@@ -235,8 +213,6 @@ public final class WeeklyGrid extends JComponent {
         }
     }
 
-    // The period start nearest to a dragged position (minutes from 09:00)
-    // where a class of this length still ends by 16:30.
     private static LocalTime nearestPeriodStart(int minutes, int length) {
         int best = 0;
         int bestDistance = Integer.MAX_VALUE;
@@ -257,7 +233,6 @@ public final class WeeklyGrid extends JComponent {
         return !ClassPeriods.fits(s.startTime(), s.endTime());
     }
 
-    // Classes drawn in full colour; every other class is dimmed. Empty = all.
     public void setFocus(HashSet<Integer> slotIds) {
         focus = slotIds == null ? new HashSet<>() : slotIds;
         repaint();
@@ -268,8 +243,6 @@ public final class WeeklyGrid extends JComponent {
         repaint();
     }
 
-    // The section the grid is about: its classes are labelled by part only,
-    // elective group classes also by their group ("G1").
     public void setBaseSection(String section) {
         baseSection = section;
         repaint();
@@ -284,7 +257,6 @@ public final class WeeklyGrid extends JComponent {
         setProposal(day, start, end, ok, null);
     }
 
-    // text replaces the default "New class · time" label when given.
     public void setProposal(String day, LocalTime start, LocalTime end, boolean ok,
                             String text) {
         proposalDay = day;
@@ -296,7 +268,6 @@ public final class WeeklyGrid extends JComponent {
         repaint();
     }
 
-    // The proposal is being checked: drawn in neutral blue.
     public void setProposalChecking(String day, LocalTime start, LocalTime end) {
         proposalDay = day;
         proposalStart = start;
@@ -433,8 +404,6 @@ public final class WeeklyGrid extends JComponent {
         return new Rectangle(x, y, Math.max(4, xFor(end) - x), h);
     }
 
-    // Puts overlapping classes of a day side by side, and draws a combined
-    // class once.
     private HashMap<AdminSlot, Rectangle> computeLayout() {
         HashMap<AdminSlot, Rectangle> result = new HashMap<>();
         groups = new HashMap<>();
@@ -549,7 +518,6 @@ public final class WeeklyGrid extends JComponent {
         for (AdminSlot slot : layout.keys()) {
             paintBlock(g, slot, layout.get(slot), !slots.contains(slot));
         }
-        // Every section of a combined class answers clicks and tooltips.
         for (AdminSlot slot : groups.keys()) {
             Rectangle rect = layout.get(slot);
             for (AdminSlot member : groups.get(slot)) {
@@ -578,7 +546,6 @@ public final class WeeklyGrid extends JComponent {
                 FontMetrics metrics = g.getFontMetrics();
                 int room = rect.width - 12;
                 String full = label + " · " + UIUtils.timeRange(proposalStart, proposalEnd);
-                // Narrow outline: the label on one line, the start time under it.
                 if (metrics.stringWidth(full) <= room) {
                     g.drawString(full, rect.x + 7, rect.y + rect.height - 8);
                 } else {
@@ -619,19 +586,15 @@ public final class WeeklyGrid extends JComponent {
         FontMetrics metrics = g.getFontMetrics();
         int bottom = (int) Math.round(TOP + DAYS * rowH);
         if (columns > DAY_COLUMNS) {
-            // After 16:30: only classes saved before the periods existed.
             int x = (int) Math.round(LEFT + DAY_COLUMNS * slotWidth());
             g.setColor(UIUtils.alpha(UIUtils.BACKGROUND, 110));
             g.fillRect(x, TOP, getWidth() - RIGHT_PAD - x, bottom - TOP);
         }
-        // A line and a label at every period start; faint half-hour lines.
         for (int column = 0; column <= columns; column++) {
             int x = (int) Math.round(LEFT + column * slotWidth());
             boolean period = column % PERIOD_COLUMNS == 0;
             g.setColor(period ? UIUtils.BORDER : UIUtils.alpha(UIUtils.BORDER, 60));
             g.drawLine(x, TOP, x, bottom);
-            // The end of a grid that runs past 16:30 gets a label too, when
-            // it is not right next to the last period label.
             boolean lastLabel = column == columns && columns % PERIOD_COLUMNS >= 2;
             if (period || lastLabel) {
                 String text = UIUtils.formatTime(START.plusMinutes(column * SLOT_MINUTES));
@@ -648,7 +611,6 @@ public final class WeeklyGrid extends JComponent {
         }
     }
 
-    // A hatched, faintly red band: "the teacher teaches elsewhere now".
     private static void paintBusyBand(Graphics2D g, Rectangle rect) {
         Shape clip = g.getClip();
         g.clipRect(rect.x + 1, rect.y + 1, rect.width - 1, rect.height - 1);
@@ -696,7 +658,6 @@ public final class WeeklyGrid extends JComponent {
             g.setStroke(new BasicStroke(2f));
             g.drawRoundRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2, 10, 10);
         } else if (!isBusy && outsidePeriods(s)) {
-            // Saved before the class periods existed: an amber dashed edge.
             g.setColor(UIUtils.WARNING);
             g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
                     1f, new float[] {4f, 3f}, 0f));
@@ -713,7 +674,6 @@ public final class WeeklyGrid extends JComponent {
                 ? members.size() + " sections (combined)" : s.sectionName();
         String[] lines;
         if (baseSection != null && !isBusy) {
-            // Section view: code, part (+ group), teacher. The time is on the axis.
             String group = s.sectionName().regionMatches(true, 0, baseSection, 0,
                     baseSection.length()) ? s.sectionName().substring(
                     baseSection.length()).trim() : s.sectionName();
@@ -753,7 +713,6 @@ public final class WeeklyGrid extends JComponent {
         g.setClip(clip);
     }
 
-    // A legend row matching the optimizer's legend.
     public static JComponent legend(boolean withBusy, boolean withFree, boolean withProposal) {
         return legend(withBusy, withFree ? "Available" : null, withProposal);
     }
@@ -776,7 +735,6 @@ public final class WeeklyGrid extends JComponent {
         return legend;
     }
 
-    // Legend of the focused section view (Timetable Slots).
     public static JComponent focusLegend() {
         javax.swing.JPanel legend = AdminUI.transparent(
                 new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 6));

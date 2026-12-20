@@ -1,12 +1,9 @@
 package datastructures;
 
-// Small array helpers, so the project needs no java.util collection or
-// array classes: wiping secrets and sorting ids.
 public final class ArrayUtil {
     private ArrayUtil() {
     }
 
-    // Overwrites a password or key so it does not stay in memory.
     public static void wipe(char[] values) {
         if (values == null) {
             return;
@@ -25,7 +22,6 @@ public final class ArrayUtil {
         }
     }
 
-    // Insertion sort, ascending. The arrays sorted here are a few ids long.
     public static void sort(int[] values) {
         for (int i = 1; i < values.length; i++) {
             int value = values[i];

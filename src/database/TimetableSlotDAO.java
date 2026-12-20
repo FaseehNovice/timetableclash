@@ -35,8 +35,6 @@ public final class TimetableSlotDAO {
         this.database = database;
     }
 
-    // For the administration portal, whose services pass their own Connection
-    // to every method so several calls can share one transaction.
     public TimetableSlotDAO() {
         this(null);
     }
@@ -67,8 +65,6 @@ public final class TimetableSlotDAO {
         }
     }
 
-    // ----- Administration portal -----
-
     private static final String ADMIN_SELECT =
             "SELECT ts.slot_id, lt.course_id, c.course_title, c.course_code, ts.lab_theory_id, "
                     + "lt.session_type, lt.duration_minutes, ts.teacher_id, t.teacher_name, "
@@ -90,7 +86,6 @@ public final class TimetableSlotDAO {
                 teacherId);
     }
 
-    // section null means every section of the intake.
     public ArrayList<AdminSlot> findForIntake(Connection connection, int intakeId,
                                               String section) throws SQLException {
         if (section == null) {
@@ -120,9 +115,6 @@ public final class TimetableSlotDAO {
                 + ADMIN_ORDER, teacherId, day);
     }
 
-    // Classes on one day that share students with the section: the section
-    // itself, and its base section or elective groups ('FA23-BCS-A' and
-    // 'FA23-BCS-A G1'). The service decides which of these really clash.
     public ArrayList<AdminSlot> findRelatedSectionsOnDay(Connection connection, int intakeId,
                                                          String baseSection, String day)
             throws SQLException {
@@ -168,14 +160,10 @@ public final class TimetableSlotDAO {
         return SqlUtil.update(connection, "DELETE FROM timetable_slots WHERE slot_id=?", slotId);
     }
 
-    // Every class of every intake (for fitting the timetable to the periods).
     public ArrayList<AdminSlot> findAll(Connection connection) throws SQLException {
         return queryAdmin(connection, ADMIN_SELECT + ADMIN_ORDER);
     }
 
-    // Moves a class to a time no real class uses (just after midnight, one
-    // second per slot id), so a batch of moves never trips the unique key
-    // on (section, part, day, start) halfway through.
     public int park(Connection connection, int slotId) throws SQLException {
         return SqlUtil.update(connection, "UPDATE timetable_slots SET "
                 + "start_time=SEC_TO_TIME(slot_id), end_time=SEC_TO_TIME(slot_id + 1) "

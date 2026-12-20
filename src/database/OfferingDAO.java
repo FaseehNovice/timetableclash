@@ -11,8 +11,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-// Course offerings (a curriculum course offered to one section) and the
-// teacher assigned to each lab/theory part of an offering.
 public final class OfferingDAO {
     static final String SELECT = "SELECT co.offering_id, co.intake_id, i.intake_name, "
             + "co.course_id, c.course_code, c.course_title, cu.semester_number, co.section_name "
@@ -21,7 +19,6 @@ public final class OfferingDAO {
             + "JOIN courses c ON c.course_id=co.course_id "
             + "JOIN curriculum cu ON cu.intake_id=co.intake_id AND cu.course_id=co.course_id ";
 
-    // semester 0 means every semester.
     public ArrayList<CourseOffering> find(Connection connection, int intakeId, int semester)
             throws SQLException {
         String sql = SELECT + "WHERE co.intake_id=? AND (?=0 OR cu.semester_number=?) "
@@ -74,10 +71,6 @@ public final class OfferingDAO {
                 offeringId);
     }
 
-    // Section labels used by an intake, in offerings or in the timetable.
-    // ----- Teacher assignments -----
-
-    // Assignments of every offering of an intake (semester 0 = all semesters).
     public ArrayList<TeacherAssignment> findAssignments(Connection connection, int intakeId,
                                                         int semester) throws SQLException {
         String sql = "SELECT ta.assignment_id, ta.offering_id, ta.lab_theory_id, "
@@ -137,7 +130,6 @@ public final class OfferingDAO {
                 + "WHERE offering_id=? AND lab_theory_id=?", offeringId, labTheoryId);
     }
 
-    // Every offering part a teacher is assigned to, with its classes this week.
     public ArrayList<TeacherCourse> findForTeacher(Connection connection, int teacherId)
             throws SQLException {
         String sql = "SELECT co.offering_id, co.intake_id, i.intake_name, co.course_id, "
@@ -175,7 +167,6 @@ public final class OfferingDAO {
         }
     }
 
-    // Timetable classes per offering of an intake: offering id -> count.
     public HashMap<Integer, Integer> countSlotsPerOffering(Connection connection, int intakeId)
             throws SQLException {
         String sql = "SELECT co.offering_id, COUNT(ts.slot_id) FROM course_offerings co "

@@ -33,9 +33,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
-// Sections of an intake: create, rename and delete them, and manage one
-// section at a time: the courses offered to it (offer, withdraw, assign
-// teachers) and its week.
 public final class SectionsPage extends AdminPage {
     private final IntakeSelector selector = new IntakeSelector(false, false);
     private final RowTableModel<Section> model =
@@ -89,7 +86,6 @@ public final class SectionsPage extends AdminPage {
     private final CustomButton withdraw = CustomButton.secondary("Withdraw course");
     private final CustomButton assign = CustomButton.secondary("Assign teachers…");
     private final CustomButton timetable = new CustomButton("Edit timetable");
-    // Every curriculum course of the intake's current semester, for "Offer course…".
     private ArrayList<CurriculumEntry> semesterCourses = new ArrayList<>();
     private Object pending;
     private int loadRequest;
@@ -252,7 +248,6 @@ public final class SectionsPage extends AdminPage {
         return AdminUI.selected(courses, courseModel);
     }
 
-    // argument: a Section to select (its intake is chosen first).
     @Override
     public void onShow(Object argument) {
         pending = argument;
@@ -333,8 +328,6 @@ public final class SectionsPage extends AdminPage {
         });
     }
 
-    // The chosen section's courses (with its elective groups' for a
-    // section) and its week. keepOffering re-selects a course row.
     private void showDetails(Integer keepOffering) {
         updateGuarded();
         Section section = selected();
@@ -410,7 +403,6 @@ public final class SectionsPage extends AdminPage {
         });
     }
 
-    // A section's own offerings and, for a section, its elective groups'.
     private static boolean belongs(Section section, String offeringSection) {
         if (offeringSection.equalsIgnoreCase(section.name())) {
             return true;

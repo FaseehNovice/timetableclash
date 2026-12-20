@@ -40,8 +40,6 @@ public final class DatabaseConfig {
         return line.substring(line.indexOf('=') + 1).trim();
     }
 
-    // The same login on another database on this server. Only the automated
-    // tests use it, so they never touch the real timetable data.
     public DatabaseConfig forDatabase(String name) {
         if (!name.matches("[A-Za-z0-9_]+")) {
             throw new IllegalArgumentException("Invalid database name: " + name);

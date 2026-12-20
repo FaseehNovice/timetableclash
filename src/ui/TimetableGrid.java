@@ -44,9 +44,6 @@ import java.util.function.Supplier;
 public final class TimetableGrid extends JComponent {
     private static final LocalTime START = TeachingDay.START;
     private static final int SLOT_MINUTES = 30;
-    // The axis shows the class periods (09:00, 10:30, 12:00, 13:30, 15:00;
-    // the day ends 16:30), in half-hour columns, three per period. It runs
-    // later only when a class of the intake does.
     private static final int PERIOD_COLUMNS = ClassPeriods.LENGTH_MINUTES / SLOT_MINUTES;
     private static final int DAY_COLUMNS = TeachingDay.minutesBetween(
             START, ClassPeriods.DAY_END) / SLOT_MINUTES;
@@ -426,7 +423,6 @@ public final class TimetableGrid extends JComponent {
         g.setFont(UIUtils.font(11, Font.BOLD));
         FontMetrics metrics = g.getFontMetrics();
         int bottom = (int) Math.round(TOP + DAYS * rowH);
-        // A line and a label at every period start; faint half-hour lines.
         for (int slot = 0; slot <= columns; slot++) {
             int x = (int) Math.round(LEFT + slot * slotWidth());
             boolean period = slot % PERIOD_COLUMNS == 0;

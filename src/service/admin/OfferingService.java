@@ -21,8 +21,6 @@ import model.TeacherAssignment;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-// Course offerings and teacher assignments. A course in the curriculum is not
-// offered until an offering is created for a section.
 public final class OfferingService {
     private final TransactionRunner runner;
     private final OfferingDAO offeringDAO = new OfferingDAO();
@@ -39,8 +37,6 @@ public final class OfferingService {
         this.runner = runner;
     }
 
-    // Every curriculum course of the semester: one row per offered section,
-    // or one "not offered" row. semester 0 = every semester.
     public ArrayList<OfferingRow> rows(int intakeId, int semester)
             throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<ArrayList<OfferingRow>>() {
@@ -144,10 +140,6 @@ public final class OfferingService {
         });
     }
 
-    // Takes a catalogue course to "ready to schedule" in one transaction:
-    // adds it to the intake's curriculum (unless it is already there), offers
-    // it to the section (unless it already is) and assigns a teacher to every
-    // lab/theory part. Either all of that is saved, or nothing.
     public CourseOffering prepare(int intakeId, int courseId, int semester, boolean compulsory,
                                   String sectionText, int[] labTheoryIds, int[] teacherIds)
             throws SQLException, ValidationException {
@@ -165,7 +157,6 @@ public final class OfferingService {
             @Override
             public CourseOffering run(Connection connection)
                     throws SQLException, ValidationException {
-                // Same lock order as everywhere: intake, teachers, offering.
                 if (intakeDAO.find(connection, intakeId, true) == null) {
                     throw new ValidationException("This intake no longer exists.");
                 }
@@ -251,9 +242,6 @@ public final class OfferingService {
         });
     }
 
-    // Withdraws an offering with its teacher assignments. Its timetable
-    // classes are deleted only when removeClasses is true; otherwise an
-    // offering with classes is refused. Returns the classes deleted.
     public int withdraw(int offeringId, boolean removeClasses)
             throws SQLException, ValidationException {
         return runner.write(new TransactionRunner.Work<Integer>() {
@@ -288,9 +276,6 @@ public final class OfferingService {
         });
     }
 
-    // Assigns (or changes) the teacher of one part. Classes of that part
-    // already in the timetable move to the new teacher, after checking the
-    // new teacher is free then. Returns the number of classes moved.
     public int assign(int offeringId, int labTheoryId, int teacherId)
             throws SQLException, ValidationException {
         return saveAssignments(offeringId, new int[] {labTheoryId}, new int[] {teacherId});
@@ -301,9 +286,6 @@ public final class OfferingService {
         saveAssignments(offeringId, new int[] {labTheoryId}, new int[] {0});
     }
 
-    // Sets the teacher of several parts in one transaction: all of them are
-    // saved, or none. teacherIds[i] = 0 removes that part's assignment.
-    // Returns the number of scheduled classes that moved to a new teacher.
     public int saveAssignments(int offeringId, int[] labTheoryIds, int[] teacherIds)
             throws SQLException, ValidationException {
         if (labTheoryIds.length != teacherIds.length) {
@@ -312,7 +294,6 @@ public final class OfferingService {
         return runner.write(new TransactionRunner.Work<Integer>() {
             @Override
             public Integer run(Connection connection) throws SQLException, ValidationException {
-                // Same lock order as ScheduleService: intake, teachers, offering.
                 CourseOffering unlocked = offeringDAO.findOne(connection, offeringId, false);
                 if (unlocked == null) {
                     throw new ValidationException("This offering no longer exists.");
@@ -407,8 +388,6 @@ public final class OfferingService {
         return offering;
     }
 
-    // Offering to a section that does not exist yet creates it, as before
-    // sections had their own table. A name of another intake is refused.
     private void ensureSection(Connection connection, int intakeId, String section)
             throws SQLException, ValidationException {
         int owner = sectionDAO.intakeOf(connection, section);

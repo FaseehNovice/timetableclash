@@ -15,8 +15,6 @@ public final class IntakeDAO {
         this.database = database;
     }
 
-    // For the administration portal, whose services pass their own Connection
-    // to every method so several calls can share one transaction.
     public IntakeDAO() {
         this(null);
     }
@@ -27,8 +25,6 @@ public final class IntakeDAO {
         }
     }
 
-    // Locks every intake row: taken first by changes to the whole timetable,
-    // in the same order as single saves (intake first).
     public void lockAll(Connection connection) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "SELECT intake_id FROM intakes ORDER BY intake_id FOR UPDATE");

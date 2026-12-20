@@ -12,9 +12,7 @@ import model.TeachingDay;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-// Courses and their lab/theory requirements.
 public final class CourseService {
-    // Classes run in the periods from 09:00 to 16:30, so no class may be longer.
     private static final int TEACHING_DAY_MINUTES =
             TeachingDay.minutesBetween(ClassPeriods.FIRST, ClassPeriods.DAY_END);
 
@@ -76,8 +74,6 @@ public final class CourseService {
         });
     }
 
-    // Deletes a course that no curriculum or timetable uses, together with
-    // its lab/theory parts. Returns the number of parts removed.
     public int delete(int id) throws SQLException, ValidationException {
         return runner.write(new TransactionRunner.Work<Integer>() {
             @Override

@@ -24,11 +24,7 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-// Live figures from the database (one table) and the offerings that still
-// need work (two tables). Double-click a figure to open its screen, or an
-// offering to open it under Offerings & Teachers.
 public final class DashboardPage extends AdminPage {
-    // label, screen to open, whether a non-zero count needs attention
     private record Figure(String label, String page, boolean attention, int count) {
     }
 
@@ -102,8 +98,6 @@ public final class DashboardPage extends AdminPage {
         return true;
     }
 
-    // Shows what fitting the timetable to the periods would change, and does
-    // it (one transaction) when the administrator confirms.
     private void fitToPeriods() {
         run("Planning…", new Job<PeriodFitService.Plan>() {
             @Override
@@ -263,7 +257,6 @@ public final class DashboardPage extends AdminPage {
         });
     }
 
-    // Counts right-aligned; amber when a figure that needs attention is not 0.
     private final class CountRenderer extends DefaultTableCellRenderer {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value,

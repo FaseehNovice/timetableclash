@@ -34,9 +34,6 @@ import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
-// The portal window: a sidebar styled like the optimizer's course panel, a
-// status bar with notifications and the busy indicator, and one screen at a
-// time. It can only be built from a portal with an active session.
 public final class AdminFrame extends JFrame implements AdminContext {
     private final AdminPortal portal;
     private final DatabaseConnection database;
@@ -51,8 +48,6 @@ public final class AdminFrame extends JFrame implements AdminContext {
     private final JPanel status = AdminUI.transparent(new BorderLayout(14, 0));
     private boolean closing;
 
-    // Needs a signed-in portal; onClose hands control back to the optimizer
-    // (see AdminLoginFrame).
     public AdminFrame(AdminPortal portal, DatabaseConnection database, AdminAuthService auth,
                       Runnable onClose) {
         portal.session().requireActive();
@@ -179,8 +174,6 @@ public final class AdminFrame extends JFrame implements AdminContext {
         }
     }
 
-    // ----- AdminContext -----
-
     @Override
     public AdminPortal portal() {
         return portal;
@@ -231,7 +224,6 @@ public final class AdminFrame extends JFrame implements AdminContext {
         return this;
     }
 
-    // A sidebar entry, painted like the optimizer's course cards.
     private final class NavItem extends JComponent {
         private final String key;
         private final String label;
@@ -289,8 +281,6 @@ public final class AdminFrame extends JFrame implements AdminContext {
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int w = getWidth();
             int h = getHeight();
-            // Plain list entry: the current screen sits on the surface colour,
-            // like a selected row; no borders or accent bars.
             if (selected || hover) {
                 g.setColor(selected ? UIUtils.SURFACE_LIGHT : UIUtils.SURFACE);
                 g.fillRoundRect(0, 0, w, h, 8, 8);

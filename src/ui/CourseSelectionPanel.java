@@ -179,7 +179,7 @@ public final class CourseSelectionPanel extends JPanel {
             yearBox.addItem(year);
         }
         if (keepYear != null && years.contains(keepYear)) {
-            yearBox.setSelectedItem(keepYear); // a reload keeps the chosen intake
+            yearBox.setSelectedItem(keepYear);
         }
         updatingCombos = false;
         intakeChanged();

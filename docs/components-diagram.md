@@ -126,6 +126,7 @@ flowchart LR
 | `Scheduling engine` | Checks constraints and conflicts, scores schedules, finds clashes and searches for the best timetable. |
 | `Data access` | Implements `TimetableRepository`, delegates to DAOs and uses JDBC to read MySQL. |
 | `Shared domain model` | Immutable records and mutable `Timetable` objects shared by UI, services, scheduling and data access. |
+| `Fasha` (`ui.AdvisorChatPanel` + `ai` package) | Optional chatbot drawer. `MainFrame` hands it the catalog, timetable, selection and clashes; it sends a text snapshot to the Google Gemini API and shows advice. Changes nothing. |
 | `MySQL` | External read-only source of intakes, courses, the curriculum, lab/theory parts and timetable slots. |
 
 ## Interfaces and communication
@@ -137,4 +138,6 @@ flowchart LR
 - `DatabaseConnection` and the JDBC driver are the only components that talk
   to MySQL.
 - The shared domain model is passed by reference through the process; no
-  network serialization or separate server API is involved.
+  network serialization or separate server API is involved. The one network
+  call is the advisor's HTTPS request to Google Gemini (`ai.AdvisorClient`),
+  which sends a plain-text snapshot and receives advice text.

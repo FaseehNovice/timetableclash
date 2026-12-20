@@ -2,8 +2,6 @@ package service.admin;
 
 import datastructures.ArrayList;
 
-// A rule was broken. The message is written for the administrator and the
-// operation changed nothing.
 public final class ValidationException extends Exception {
     public ValidationException(String message) {
         super(message);

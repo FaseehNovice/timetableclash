@@ -10,7 +10,6 @@ import model.CurriculumEntry;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-// Which courses an intake studies in which semester.
 public final class CurriculumService {
     private final TransactionRunner runner;
     private final CurriculumDAO curriculumDAO = new CurriculumDAO();
@@ -21,7 +20,6 @@ public final class CurriculumService {
         this.runner = runner;
     }
 
-    // semester 0 = every semester.
     public ArrayList<CurriculumEntry> entries(int intakeId, int semester)
             throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<ArrayList<CurriculumEntry>>() {

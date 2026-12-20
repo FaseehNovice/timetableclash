@@ -44,7 +44,6 @@ public final class DashboardService {
         });
     }
 
-    // The portal needs the tables of sql/schema.sql; this tells the login screen to say so.
     public boolean schemaReady() throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<Boolean>() {
             @Override

@@ -9,8 +9,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-// Teachers for the administration portal. Every method runs on the caller's
-// connection, so the service decides what belongs to one transaction.
 public final class TeacherDAO {
 
     public ArrayList<TeacherSummary> findAll(Connection connection) throws SQLException {
@@ -90,7 +88,6 @@ public final class TeacherDAO {
                 "SELECT COUNT(*) FROM teacher_assignments WHERE teacher_id=?", teacherId);
     }
 
-    // Moves all of one teacher's assignments and classes to another teacher.
     public void reassignAll(Connection connection, int fromId, int toId) throws SQLException {
         SqlUtil.update(connection,
                 "UPDATE teacher_assignments SET teacher_id=? WHERE teacher_id=?", toId, fromId);

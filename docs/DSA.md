@@ -2,7 +2,7 @@
 
 The project uses **no Java collection classes**: no `java.util.List`, `ArrayList`, `Map`, `HashMap`, `Set`, `HashSet`, `Stack`, `Properties`, `Arrays`, `Collections` or streams. Every list, map, set and stack comes from the project's own package, `src/datastructures/`.
 
-The package is based on Shaheer Zeb's implementations at [github.com/Shaheer-Zeb/data-structures-implementation](https://github.com/Shaheer-Zeb/data-structures-implementation) (`src/linear/`). Bugs found in them were fixed, and a few methods the app needs were added; each class's comment lists what changed.
+The package is based on Shaheer Zeb's implementations at [github.com/Shaheer-Zeb/data-structures-implementation](https://github.com/Shaheer-Zeb/data-structures-implementation) (`src/linear/`). Bugs found in them were fixed, and a few methods the app needs were added; the tables below list what changed in each class.
 
 From `java.util` the code uses only interfaces and helpers that are not collections: `Comparator` (how to order two things), `Iterator` (so `for (x : list)` works), `Objects.equals` and `NoSuchElementException`.
 

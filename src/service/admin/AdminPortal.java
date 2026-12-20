@@ -2,9 +2,6 @@ package service.admin;
 
 import database.DatabaseConnection;
 
-// Everything the administration screens may do, for one signed-in session.
-// It can only be built from a session that AdminAuthService handed out, and
-// every service refuses to run once that session has logged out.
 public final class AdminPortal {
     private final AdminSession session;
     private final DashboardService dashboard;

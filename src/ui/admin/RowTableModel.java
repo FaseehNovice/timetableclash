@@ -4,8 +4,6 @@ import datastructures.ArrayList;
 
 import javax.swing.table.AbstractTableModel;
 
-// A read-only table model over a list of rows. Subclasses say what each
-// column shows.
 public abstract class RowTableModel<T> extends AbstractTableModel {
     private final String[] columns;
     private ArrayList<T> rows = new ArrayList<>();

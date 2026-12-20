@@ -5,10 +5,6 @@ import database.DatabaseConnection;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-// Runs database work for one administrator session. Every call first checks
-// that the session is still signed in, so nothing can reach the database
-// after logout. write() runs the work as one transaction: all of it is
-// committed, or on any error all of it is rolled back.
 public final class TransactionRunner {
     public interface Work<T> {
         T run(Connection connection) throws SQLException, ValidationException;
@@ -42,7 +38,6 @@ public final class TransactionRunner {
             if (!isDeadlock(ex)) {
                 throw ex;
             }
-            // Another transaction held the same rows; one retry is enough.
             return attempt(work);
         }
     }

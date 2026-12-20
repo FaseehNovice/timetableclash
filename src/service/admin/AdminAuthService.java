@@ -4,10 +4,6 @@ import datastructures.ArrayUtil;
 import config.AdminCredentials;
 import config.ConfigurationException;
 
-
-// Checks the administrator login against the .env file. Credentials are read
-// for each attempt and wiped straight after; nothing is stored or logged.
-// After five wrong attempts in a row, logins are refused for 30 seconds.
 public final class AdminAuthService {
     private static final int MAX_FAILURES = 5;
     private static final long LOCK_MILLIS = 30_000;
@@ -16,8 +12,6 @@ public final class AdminAuthService {
     private long lockedUntil;
     private AdminSession current;
 
-    // Throws ConfigurationException when .env is missing or malformed, and
-    // ValidationException when the login is wrong or locked.
     public synchronized AdminSession login(String username, char[] password)
             throws ConfigurationException, ValidationException {
         try {

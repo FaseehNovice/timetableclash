@@ -31,9 +31,6 @@ import java.awt.GridBagLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-// The administrator login. Credentials come from .env (see AdminCredentials);
-// the password is read from the field as a char array and wiped after the
-// check. The dashboard opens only with the session a correct login returns.
 public final class AdminLoginFrame extends JFrame {
     private final DatabaseConnection database;
     private final AdminAuthService auth;
@@ -44,10 +41,6 @@ public final class AdminLoginFrame extends JFrame {
     private final BusyIndicator busy = new BusyIndicator();
     private final Runnable onClose;
 
-    // The portal is only opened from the optimizer (main.Main, its "Admin"
-    // button, through AdminPortalLauncher), so this is not public. Closing it
-    // only closes the portal's windows and then runs onClose, which hands
-    // control back to the optimizer.
     AdminLoginFrame(DatabaseConnection database, AdminAuthService auth, Runnable onClose) {
         if (onClose == null) {
             throw new IllegalArgumentException("The portal must be opened from the optimizer.");
@@ -127,7 +120,6 @@ public final class AdminLoginFrame extends JFrame {
         }
     }
 
-    // Tells the administrator straight away when .env is missing or wrong.
     private void checkConfiguration() {
         try (AdminCredentials ignored = AdminCredentials.load()) {
             showMessage(" ", false);

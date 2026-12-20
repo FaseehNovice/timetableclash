@@ -14,10 +14,6 @@ import javax.swing.SwingWorker;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-// "Set up for scheduling": everything a catalogue course needs before its
-// classes can be placed on the timetable, in one form and one transaction:
-// the intake and semester (curriculum), the section (offering) and a
-// teacher for each lab/theory part (assignments).
 final class PrepareCourseDialog {
     private record IntakeChoice(Intake intake) {
         @Override
@@ -76,7 +72,6 @@ final class PrepareCourseDialog {
         });
     }
 
-    // Shows the form; the offering it saved, or null when cancelled.
     CourseOffering open() {
         FormDialog form = new FormDialog(context, "Set up for scheduling · " + course.code(),
                 "Save and schedule");
@@ -106,8 +101,6 @@ final class PrepareCourseDialog {
         return choice == null ? null : choice.intake();
     }
 
-    // A new intake: its current semester, and its sections (loaded in the
-    // background) as the suggestion.
     private void intakeChanged() {
         Intake chosen = chosenIntake();
         if (chosen == null) {

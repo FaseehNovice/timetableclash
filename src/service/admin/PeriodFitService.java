@@ -17,19 +17,6 @@ import java.sql.SQLException;
 import java.time.LocalTime;
 import java.util.Comparator;
 
-// Puts the whole timetable on the class periods, once:
-//   1. every lab/theory part gets a length of whole periods (60 -> 90,
-//      120 -> 180 minutes);
-//   2. every class that does not fill whole periods from a period start is
-//      moved to a period: the nearest one on the same day where neither its
-//      section(s) nor its teacher has a class, else the nearest such period
-//      on the closest other day. A combined class (one teacher, one part,
-//      several sections at one time) moves as one.
-// Classes already on the periods stay where they are. If a class fits
-// nowhere without a clash it is put at its nearest period and reported.
-//
-// preview() only reads; apply() does the same plan and writes it in one
-// transaction, after locking every intake.
 public final class PeriodFitService {
     public record Plan(ArrayList<PartChange> parts, int classes, int classesMoved,
                        ArrayList<String> moves, ArrayList<String> clashes) {
@@ -38,7 +25,6 @@ public final class PeriodFitService {
         }
     }
 
-    // One class, or one combined class (several sections at once).
     private static final class Unit {
         final ArrayList<AdminSlot> members = new ArrayList<>();
         int minutes;
@@ -76,8 +62,6 @@ public final class PeriodFitService {
                 for (PartChange part : plan.parts()) {
                     partDAO.setDuration(connection, part.labTheoryId(), part.toMinutes());
                 }
-                // Park every moving class first, so no move collides with a
-                // class that has not moved yet.
                 for (Unit unit : moved) {
                     for (AdminSlot slot : unit.members) {
                         slotDAO.park(connection, slot.id());
@@ -94,7 +78,6 @@ public final class PeriodFitService {
         });
     }
 
-    // moved (may be null) receives the units that change time.
     private Plan plan(Connection connection, ArrayList<Unit> moved) throws SQLException {
         ArrayList<PartChange> parts = partDAO.findNotWhole(connection,
                 ClassPeriods.LENGTH_MINUTES);
@@ -104,7 +87,6 @@ public final class PeriodFitService {
         }
         ArrayList<AdminSlot> slots = slotDAO.findAll(connection);
 
-        // Group combined classes: same part, teacher, day and times.
         HashMap<String, Unit> byKey = new HashMap<>();
         ArrayList<Unit> units = new ArrayList<>();
         for (AdminSlot slot : slots) {
@@ -127,8 +109,6 @@ public final class PeriodFitService {
             unit.members.add(slot);
         }
 
-        // Classes already on the periods keep their place; the others are
-        // placed one by one at the free period nearest to their old time.
         ArrayList<Unit> placed = new ArrayList<>();
         ArrayList<Unit> toMove = new ArrayList<>();
         for (Unit unit : units) {
@@ -138,8 +118,6 @@ public final class PeriodFitService {
                 toMove.add(unit);
             }
         }
-        // The hardest classes go first while the week is still open: the
-        // longest, then those shared by most sections; then by day and time.
         toMove.sort(new Comparator<Unit>() {
             @Override
             public int compare(Unit a, Unit b) {
@@ -167,7 +145,6 @@ public final class PeriodFitService {
                 spot = bestSpot(unit, placed, false);
             }
             if (spot == null) {
-                // Longer than the whole day: cannot happen for valid parts.
                 spot = new int[] {unit.day, 0};
             }
             unit.day = spot[0];
@@ -188,10 +165,6 @@ public final class PeriodFitService {
         return new Plan(parts, slots.size(), classesMoved, moves, clashes);
     }
 
-    // The free {day, period} nearest to the unit's time: the same day first
-    // (nearest period first), then the closest other days. With free false,
-    // the nearest period on the same day that does not repeat a class of the
-    // same part and section at the same start.
     private static int[] bestSpot(Unit unit, ArrayList<Unit> placed, boolean free) {
         int[] order = dayOrder(unit.day);
         for (int day : order) {
@@ -226,7 +199,6 @@ public final class PeriodFitService {
         return Math.abs(TeachingDay.minutesBetween(from, ClassPeriods.start(period)));
     }
 
-    // 0, +1, -1, +2, -2... days from the unit's own day.
     private static int[] dayOrder(int day) {
         int count = TeachingDay.dayCount();
         int[] order = new int[count];
@@ -267,7 +239,6 @@ public final class PeriodFitService {
         return false;
     }
 
-    // Would repeat (section, part, day, start), which the database forbids.
     private static boolean sameStart(Unit unit, int day, LocalTime start,
                                      ArrayList<Unit> placed) {
         for (Unit other : placed) {
@@ -296,7 +267,6 @@ public final class PeriodFitService {
                 + sections + ")";
     }
 
-    // 0 -> "Monday"
     private static String dayName(int index) {
         String day = TeachingDay.day(index);
         return day.charAt(0) + day.substring(1).toLowerCase();

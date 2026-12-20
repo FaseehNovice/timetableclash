@@ -10,7 +10,6 @@ import model.ProgramSummary;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-// Degree programs and their intakes.
 public final class AcademicService {
     private final TransactionRunner runner;
     private final ProgramDAO programDAO = new ProgramDAO();
@@ -160,7 +159,6 @@ public final class AcademicService {
                             + " curriculum course(s), " + offerings + " offering(s) and "
                             + slots + " timetable class(es). Remove those first.");
                 }
-                // Its sections are empty (no offering, no class), so they go too.
                 new database.SectionDAO().deleteEmpty(connection, id);
                 intakeDAO.delete(connection, id);
                 return null;
@@ -168,8 +166,6 @@ public final class AcademicService {
         });
     }
 
-    // FA24 = Fall 2024, SP25 = Spring 2025. The optimizer only understands
-    // these two seasons, and the digits must match the year.
     private static String validIntakeName(String text, int year) throws ValidationException {
         String name = Inputs.text(text, "Intake name", 10).toUpperCase();
         Inputs.range(year, 2000, 2099, "Intake year");

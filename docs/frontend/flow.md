@@ -170,6 +170,29 @@ summary = "6 course(s)  |  18 credit hours  |  4 day(s)  |  no clashes"
 enable/disable Undo, Redo, Reset, Optimize
 ```
 
+## 9. Asking Fasha
+
+```
+[EDT]  refresh() ─► advisorPanel.setContext(catalog, current, selected, clashes)   after every change
+         intake changed? → note "Now looking at intake …" (conversation kept)
+[EDT]  "Fasha" button (next to Optimize) → setExpanded(true) → AdvisorConfig.load() (is a key set?)
+[EDT]  Send / Enter → ask(question)
+         ├─ no intake loaded            → note "Choose a session and intake year…", stop
+         ├─ history.add(user question)
+         ├─ snapshot = AdvisorContextBuilder.build(catalog, timetable, selected, clashes)
+         └─ SwingWorker ─────────────► [BG] AdvisorConfig.load()        (.env read again)
+                                            AdvisorClient.ask(config, snapshot, history)
+                                              POST …/models/gemini-3.5-flash:generateContent
+                                              (60 s limit; one model, no fallback)
+[EDT]  every second: "Fasha is thinking… (N s)"; Send has become Stop
+[EDT]  done(): request still current?
+         ├─ yes, answer   → history.add(model reply), print it
+         └─ yes, error    → drop the question from history, print the reason;
+                             no key → disabled until "Check again"; 429 / offline → countdown
+```
+
+Nothing is written to the database and the selection is never changed: the student acts on the advice with the normal controls.
+
 ## Stale results
 
 A background job can finish **after** the user has already moved on. Two counters prevent old results from overwriting new state:
@@ -178,6 +201,7 @@ A background job can finish **after** the user has already moved on. Two counter
 |---|---|---|
 | `catalogRequest` | every `loadCatalog` | the load worker's `done()` |
 | `optimizeRequest` | every `optimize`, `loadCatalog`, `restore` (undo, redo, reset), `removeCourse` | the optimize worker's `done()` |
+| `AdvisorChatPanel.request` | every advisor question, **Stop**, **New chat** | the advisor worker's `done()` |
 
 Each worker remembers the counter value it started with. In `done()`, if the value has changed since, the result is thrown away. Example: click three cards quickly. Three optimizations start, and only the last one's result is shown.
 

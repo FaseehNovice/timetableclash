@@ -14,7 +14,6 @@ import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
-// A small spinner with a label, shown while database work runs.
 public final class BusyIndicator extends JComponent {
     private final Timer timer;
     private int angle;

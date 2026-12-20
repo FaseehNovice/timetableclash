@@ -2,9 +2,6 @@ package model;
 
 import datastructures.ArrayList;
 
-// One row of the offerings screen: a curriculum course of the chosen semester
-// and, when it is offered, one of its offered sections with its teachers and
-// how many of its weekly classes are in the timetable.
 public record OfferingRow(
         CurriculumEntry entry,
         CourseOffering offering,

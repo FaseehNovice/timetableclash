@@ -1,6 +1,5 @@
 package model;
 
-// A curriculum course actually offered to one section of an intake.
 public record CourseOffering(
         int id,
         int intakeId,

@@ -8,9 +8,6 @@ import java.sql.SQLTransientConnectionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-// Turns an exception into a message for the administrator and writes the
-// technical details to the log (stderr). Stack traces are never shown in the
-// window, and no message ever contains a password.
 public final class AdminErrors {
     private static final Logger LOG = Logger.getLogger("timetable.admin");
 

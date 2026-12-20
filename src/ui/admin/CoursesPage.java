@@ -24,7 +24,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
-// Courses and, for the selected course, its lab and theory requirements.
 public final class CoursesPage extends AdminPage {
     private final RowTableModel<CourseSummary> model =
             new RowTableModel<CourseSummary>("ID", "Code", "Title", "Credit hours", "Parts",
@@ -356,7 +355,6 @@ public final class CoursesPage extends AdminPage {
         JComboBox<String> type = AdminUI.combo();
         type.addItem("THEORY");
         type.addItem("LAB");
-        // Classes fill whole periods of 90 minutes: one period, two (a lab)...
         JComboBox<Integer> duration = AdminUI.combo();
         int longest = TeachingDay.minutesBetween(ClassPeriods.FIRST, ClassPeriods.DAY_END);
         for (int minutes = ClassPeriods.LENGTH_MINUTES; minutes <= longest;
@@ -364,7 +362,6 @@ public final class CoursesPage extends AdminPage {
             duration.addItem(minutes);
         }
         if (existing != null && !ClassPeriods.isWhole(existing.durationMinutes())) {
-            // Saved before the periods existed; shown as it is, saving asks for a whole period.
             duration.insertItemAt(existing.durationMinutes(), 0);
         }
         JComboBox<Integer> perWeek = AdminUI.combo();
@@ -412,8 +409,6 @@ public final class CoursesPage extends AdminPage {
         }
     }
 
-    // Loads what the set-up form needs, opens it, and on success goes to the
-    // Timetable Slots screen with the new offering selected.
     private void prepare() {
         CourseSummary row = selected();
         if (row == null) {

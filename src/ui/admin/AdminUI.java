@@ -36,10 +36,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.regex.Pattern;
 
-// Building blocks for the portal's screens, styled like the optimizer:
-// same fonts, colours, fields and combo boxes; flat panels on the window
-// background, plain bordered tables like the optimizer's course list, and a
-// rounded surface only around a timetable grid (as in the optimizer).
 public final class AdminUI {
     private AdminUI() {
     }
@@ -51,7 +47,6 @@ public final class AdminUI {
         return label;
     }
 
-    // A panel title, like the optimizer's "Course List".
     public static JLabel heading(String text) {
         JLabel label = new JLabel(text);
         label.setFont(UIUtils.font(16, Font.BOLD));
@@ -59,8 +54,6 @@ public final class AdminUI {
         return label;
     }
 
-    // A field label, like the optimizer's "Session" and "Intake year".
-    // Written in sentence case even when given in capitals.
     public static JLabel caption(String text) {
         JLabel label = new JLabel(sentenceCase(text));
         label.setFont(UIUtils.font(11, Font.BOLD));
@@ -105,15 +98,12 @@ public final class AdminUI {
         return panel;
     }
 
-    // A plain group on the window background. The padding argument is kept
-    // for callers; groups sit flat like the optimizer's left panel.
     public static JPanel card(JComponent content, int padding) {
         JPanel panel = transparent(new BorderLayout());
         panel.add(content, BorderLayout.CENTER);
         return panel;
     }
 
-    // The rounded surface the optimizer draws around its timetable grid.
     public static RoundedPanel gridCard(JComponent grid) {
         RoundedPanel card = new RoundedPanel(new BorderLayout(), UIUtils.SURFACE, 14);
         card.setBorder(BorderFactory.createEmptyBorder(6, 4, 4, 8));
@@ -121,13 +111,10 @@ public final class AdminUI {
         return card;
     }
 
-    // A titled group (title on the left, actions on the right), flat like
-    // the optimizer's "Course List".
     public static JPanel section(String heading, JComponent actions, JComponent content) {
         JPanel inner = transparent(new BorderLayout(0, 6));
         JPanel top = transparent(new BorderLayout(10, 0));
         top.add(heading(heading), BorderLayout.WEST);
-        // One header height for every group, so side-by-side tables line up.
         top.setPreferredSize(new Dimension(10, 34));
         if (actions != null) {
             top.add(actions, BorderLayout.EAST);
@@ -167,7 +154,6 @@ public final class AdminUI {
         return box;
     }
 
-    // The text shown in an empty table, e.g. "No teachers yet".
     public static void emptyText(JTable table, String text) {
         table.putClientProperty(EMPTY_TEXT, text);
         table.repaint();
@@ -192,7 +178,6 @@ public final class AdminUI {
                 }
             }
         };
-        // Same metrics and colours as the optimizer's course list table.
         table.setFillsViewportHeight(true);
         table.setRowHeight(26);
         table.setShowVerticalLines(false);
@@ -241,7 +226,6 @@ public final class AdminUI {
         }
     }
 
-    // Filters the table's rows by the field's text (any column, any case).
     public static <M extends TableModel> TableRowSorter<M> searchable(JTable table, M model,
                                                                      JTextField field) {
         TableRowSorter<M> sorter = new TableRowSorter<>(model);
@@ -276,8 +260,6 @@ public final class AdminUI {
         return view < 0 ? null : model.row(table.convertRowIndexToModel(view));
     }
 
-    // A table cell whose text colour carries meaning (status, theory/lab),
-    // as the optimizer colours its Status column.
     public static final class Pill {
         private final String text;
         private final Color color;
@@ -301,7 +283,6 @@ public final class AdminUI {
         }
     }
 
-    // Readable text colour for a status colour on the dark table rows.
     static Color readable(Color color) {
         return UIUtils.blend(Color.WHITE, color, 0.35);
     }

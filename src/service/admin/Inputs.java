@@ -1,7 +1,5 @@
 package service.admin;
 
-// Checks for form values. Each method returns the cleaned value or throws a
-// ValidationException that names the field.
 public final class Inputs {
     private Inputs() {
     }

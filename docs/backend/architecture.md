@@ -23,6 +23,8 @@ The backend is everything that is not Swing: reading MySQL, building the course 
    ClashAnalyzer           ▼
                          MySQL university_timetable
 
+ ai              Fasha (course-advice chatbot): .env config, context snapshot, Gemini HTTP client
+                 (called by ui.AdvisorChatPanel; reads scheduling.ScheduleScorer, never the database)
  model           records passed between all layers
  datastructures  ArrayList, HashMap, HashSet, Stack used by all layers
 ```
@@ -62,6 +64,18 @@ Every query is a `PreparedStatement`, opened and closed with try-with-resources.
 
 See [optimization.md](optimization.md).
 
+### `ai`: Fasha, the course-advice chatbot
+
+| Class | Job |
+|---|---|
+| `AdvisorConfig` | Reads `GEMINI_API_KEY` from `.env`. The model is fixed in code: `MODEL = "gemini-3.5-flash"` (free tier), with no fallback. `load()` never throws; `isConfigured()` / `problem()` say what is missing. The key is never put in messages or URLs |
+| `AdvisorMessage` | record `(role, text)`: one chat turn, role `user` or `model` |
+| `AdvisorContextBuilder` | `build(catalog, timetable, selected, clashes)`: a plain-text snapshot (intake; every course with code, title, CH, compulsory/elective, lab/theory parts, sections, selected or not; selected CH and lab load; the week by day with free days and gaps from `ScheduleScorer`; clashing pairs) |
+| `AdvisorClient` | `ask(config, snapshot, history)`: one blocking `java.net.http.HttpClient` POST to the Gemini `generateContent` endpoint, with the strict system prompt, the snapshot and the last 16 turns. 8 s connect / 60 s for the answer. One model, one request: errors are reported, never retried on another model. Hand-written JSON writer and reader (`Json`, `JsonObject`), no libraries |
+| `AdvisorException` | why there is no answer: `NOT_CONFIGURED`, `RATE_LIMITED` (with seconds to wait), `BUSY` (overloaded or too slow), `OFFLINE`, `BLOCKED`, `FAILED` |
+
+The advisor only advises. It does not call the optimizer, the services or the database, and it changes nothing in the app.
+
 ### `service`: what the UI calls
 
 | Class | Job |
@@ -97,10 +111,12 @@ See [optimization.md](optimization.md).
 - **One entry point:** `main.Main`. The Administration Portal opens only from its **Admin** button.
 - **No lambdas or method references.** Callbacks are anonymous classes (`new Runnable() { @Override public void run() {…} }`), everywhere in `src`.
 - **No annotations except `@Override`.**
+- **No comments in the source.** The `.java` files carry no `//` or `/* */` comments; every explanation lives in these docs (this folder, [../frontend/](../frontend/) and the overview pages).
 - **No `java.util` collections** (`List`, `Map`, `Set`, `Arrays`, `Collections`, streams, Swing's `DefaultComboBoxModel`/`DefaultListModel`). Only the `datastructures` package. Interfaces and utilities that are not collections are still used: `Comparator`, `Iterator`, `Objects`, `java.util.function` interfaces, logging and `regex.Pattern`.
 
 ## Design choices and why
 
+- **The advisor is outside the core.** The chatbot sends the on-screen snapshot to Google Gemini and shows the reply. It is optional (no key: the panel says it is off) and cannot change any data, so the optimizer stays the only thing that builds timetables.
 - **Read-only database.** The app only reads; the timetable a student builds lives in memory. Nothing to corrupt, no transactions needed.
 - **Load once per intake, then work in memory.** Four queries build a `CourseCatalog`; optimizing and every drag-and-drop edit then run without SQL, in milliseconds.
 - **Immutable data.** Records cannot change, and `Timetable` / `CourseCatalog` copy their lists in and out. So an undo snapshot can never be changed by a later edit, and the background thread and the UI thread can share them safely.

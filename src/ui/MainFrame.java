@@ -42,6 +42,7 @@ public final class MainFrame extends JFrame {
     private final TimetableEditHistory history = new TimetableEditHistory();
     private final CourseSelectionPanel selectionPanel = new CourseSelectionPanel();
     private final TimetablePanel timetablePanel = new TimetablePanel();
+    private final AdvisorChatPanel advisorPanel = new AdvisorChatPanel();
 
     private CourseCatalog catalog;
     private HashSet<Integer> selected = new HashSet<>();
@@ -64,6 +65,7 @@ public final class MainFrame extends JFrame {
         selectionPanel.setPreferredSize(new Dimension(leftWidth, 600));
         add(selectionPanel, BorderLayout.WEST);
         add(timetablePanel, BorderLayout.CENTER);
+        add(advisorPanel, BorderLayout.EAST);
 
         wire();
         history.reset(new EditSnapshot(current, selected));
@@ -118,6 +120,12 @@ public final class MainFrame extends JFrame {
         timetablePanel.undoButton().addActionListener(actions);
         timetablePanel.redoButton().addActionListener(actions);
         timetablePanel.resetButton().addActionListener(actions);
+        timetablePanel.advisorButton().addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                advisorPanel.setExpanded(!advisorPanel.isExpanded());
+            }
+        });
         timetablePanel.adminButton().addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent event) {
@@ -152,9 +160,6 @@ public final class MainFrame extends JFrame {
         });
     }
 
-    // Opens the portal's login window. When the portal closes, the intakes
-    // and the chosen intake's courses are reloaded, so the administrator's
-    // changes show here at once.
     private void openAdminPortal() {
         try {
             boolean opened = ui.admin.AdminPortalLauncher.open(new Runnable() {
@@ -381,6 +386,7 @@ public final class MainFrame extends JFrame {
         ArrayList<TimetableSlot> options = catalog == null ? new ArrayList<>()
                 : placementService.availableOptions(current, catalog, selected);
         timetablePanel.courseList().setData(catalog, current, selected, clashes, options);
+        advisorPanel.setContext(catalog, current, selected, clashes);
         if (catalog != null) {
             selectionPanel.setTeachers(teachers(items));
         }

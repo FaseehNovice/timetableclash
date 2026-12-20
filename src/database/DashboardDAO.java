@@ -9,15 +9,12 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-// Live counts for the administration dashboard, straight from the tables.
 public final class DashboardDAO {
-    // Offerings of the semester their intake is in now.
     private static final String ACTIVE = "FROM course_offerings co "
             + "JOIN curriculum cu ON cu.intake_id=co.intake_id AND cu.course_id=co.course_id "
             + "JOIN intakes i ON i.intake_id=co.intake_id "
             + "WHERE cu.semester_number=i.current_semester ";
 
-    // A part without a real teacher: no assignment, or the TBA placeholder.
     private static final String PART_WITHOUT_TEACHER = "EXISTS (SELECT 1 FROM lab_theory lt "
             + "WHERE lt.course_id=co.course_id AND NOT EXISTS (SELECT 1 FROM teacher_assignments ta "
             + "JOIN teachers t ON t.teacher_id=ta.teacher_id WHERE ta.offering_id=co.offering_id "
@@ -48,7 +45,6 @@ public final class DashboardDAO {
                         + "AND co.course_id=cu.course_id)"));
     }
 
-    // Active offerings with a lab/theory part that has no real teacher.
     public ArrayList<CourseOffering> findActiveWithoutTeacher(Connection connection,
                                                               String placeholderTeacher)
             throws SQLException {
@@ -58,7 +54,6 @@ public final class DashboardDAO {
                 placeholderTeacher.toUpperCase());
     }
 
-    // Active offerings that have no class in the timetable.
     public ArrayList<CourseOffering> findActiveWithoutSlots(Connection connection)
             throws SQLException {
         return offerings(connection, OfferingDAO.SELECT
@@ -76,7 +71,6 @@ public final class DashboardDAO {
         }
     }
 
-    // True when the portal's tables (from sql/schema.sql) exist in this database.
     public boolean hasAdminTables(Connection connection) throws SQLException {
         return SqlUtil.queryInt(connection, "SELECT COUNT(*) FROM information_schema.tables "
                 + "WHERE table_schema=DATABASE() "

@@ -11,17 +11,6 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalTime;
 
-// The clash rules every scheduling change is checked against.
-//
-// Section rule: a section cannot attend two classes at once. A section's
-// elective groups ('FA23-BCS-A G1') share students with the section itself
-// ('FA23-BCS-A'), so those clash too; two different groups of a section are
-// different students and may run in parallel.
-//
-// Teacher rule: a teacher cannot teach two overlapping classes. The one
-// exception is a combined class: the same lab/theory part taught to several
-// sections in one room at exactly the same time, which the administrator has
-// to allow explicitly. The TBA placeholder teacher is never checked.
 final class ConflictRules {
     private final TimetableSlotDAO slotDAO = new TimetableSlotDAO();
 
@@ -58,7 +47,6 @@ final class ConflictRules {
         return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
     }
 
-    // Classes of the section (or a group sharing its students) that overlap.
     ArrayList<String> sectionClashes(Connection connection, int intakeId, String section,
                                      int labTheoryId, String day, LocalTime start,
                                      LocalTime end, int ignoreSlotId) throws SQLException {
@@ -82,8 +70,6 @@ final class ConflictRules {
         return problems;
     }
 
-    // Classes of the teacher that overlap. ignoreSlotIds are the teacher's
-    // own classes being moved or replaced.
     ArrayList<String> teacherClashes(Connection connection, Teacher teacher, int labTheoryId,
                                      String section, String day, LocalTime start,
                                      LocalTime end, boolean combined, ArrayList<Integer> ignore)

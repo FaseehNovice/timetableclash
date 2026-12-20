@@ -11,14 +11,6 @@ import model.Teacher;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-// Sections of an intake and their elective groups. A section can exist
-// before any course is offered to it. Renaming one renames it on every
-// offering and class (and renames its elective groups with it); deleting one
-// that still holds courses needs the caller to say so, and then removes its
-// classes, teacher assignments and offerings in the same transaction.
-//
-// Locks are taken in the same order as when scheduling (intake first), so a
-// section change and a class being saved never wait on each other in a cycle.
 public final class SectionService {
     private static final String PLACEHOLDER = Teacher.PLACEHOLDER_NAME.toUpperCase();
 
@@ -30,7 +22,6 @@ public final class SectionService {
         this.runner = runner;
     }
 
-    // intakeId 0 = every intake.
     public ArrayList<Section> list(int intakeId) throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<ArrayList<Section>>() {
             @Override
@@ -49,7 +40,6 @@ public final class SectionService {
         });
     }
 
-    // The section and its elective groups (only the section for a group).
     public ArrayList<Section> withGroups(int sectionId) throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<ArrayList<Section>>() {
             @Override
@@ -64,8 +54,6 @@ public final class SectionService {
         });
     }
 
-    // A free name for a new section of the intake: the next letter after its
-    // existing sections (FA24-BCS-C -> FA24-BCS-D), or "<intake>-A".
     public String suggestName(int intakeId) throws SQLException, ValidationException {
         return runner.read(new TransactionRunner.Work<String>() {
             @Override
@@ -96,7 +84,6 @@ public final class SectionService {
         });
     }
 
-    // Returns how many sections were renamed (the section plus its groups).
     public int rename(int sectionId, String nameText) throws SQLException, ValidationException {
         String name = OfferingService.validSection(nameText);
         return runner.write(new TransactionRunner.Work<Integer>() {
@@ -121,7 +108,6 @@ public final class SectionService {
                 if (!Section.baseOf(name).equalsIgnoreCase(Section.baseOf(section.name()))) {
                     requireBase(connection, section.intakeId(), name);
                 }
-                // New names for the groups: "<old> G1" -> "<new> G1".
                 ArrayList<String> groupNames = new ArrayList<>();
                 for (Section group : groups) {
                     String renamed = name + group.name().substring(section.name().length());
@@ -135,9 +121,6 @@ public final class SectionService {
                     }
                     groupNames.add(renamed);
                 }
-                // A name is the key offerings and classes refer to, so each
-                // section is re-created under its new name, its contents are
-                // moved over and the old row is removed.
                 move(connection, section, name);
                 for (int i = 0; i < groups.size(); i++) {
                     move(connection, groups.get(i), groupNames.get(i));
@@ -147,9 +130,6 @@ public final class SectionService {
         });
     }
 
-    // Deletes the section (and, for a section, its elective groups). With
-    // removeContents false, a section that still has offered courses or
-    // classes is refused. Returns the number of classes deleted.
     public int delete(int sectionId, boolean removeContents)
             throws SQLException, ValidationException {
         return runner.write(new TransactionRunner.Work<Integer>() {
@@ -170,7 +150,6 @@ public final class SectionService {
                             + " offered course(s) and " + classes + " timetable class(es).");
                 }
                 int removed = 0;
-                // Groups first, the section last.
                 for (int i = family.size() - 1; i >= 0; i--) {
                     Section member = family.get(i);
                     removed += sectionDAO.deleteContents(connection, member.intakeId(),
@@ -186,8 +165,6 @@ public final class SectionService {
         String from = section.name();
         int fromId = section.id();
         if (from.equalsIgnoreCase(name)) {
-            // Only the letter case changes, and names are compared without
-            // case, so the contents go through a temporary name first.
             String temporary = "~rename-" + fromId;
             int temporaryId = sectionDAO.insert(connection, section.intakeId(), temporary);
             sectionDAO.moveContents(connection, section.intakeId(), from, temporary);
@@ -224,7 +201,6 @@ public final class SectionService {
         return sectionDAO.findOne(connection, sectionId, PLACEHOLDER);
     }
 
-    // An elective group "X G1" needs its section X in the same intake.
     private void requireBase(Connection connection, int intakeId, String name)
             throws SQLException, ValidationException {
         String base = Section.baseOf(name);

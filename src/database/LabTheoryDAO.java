@@ -8,8 +8,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
-// The lab and theory parts of a course, for the administration portal.
-// The optimizer keeps reading them through CourseDAO.findLabTheory.
 public final class LabTheoryDAO {
     private static final String SELECT = "SELECT lab_theory_id, course_id, session_type, "
             + "duration_minutes, sessions_per_week FROM lab_theory ";
@@ -59,8 +57,6 @@ public final class LabTheoryDAO {
                 part.sessionType(), part.durationMinutes(), part.sessionsPerWeek(), part.id());
     }
 
-    // Parts whose length is not a multiple of periodMinutes, with the length
-    // rounded up to whole periods.
     public ArrayList<model.PartChange> findNotWhole(Connection connection, int periodMinutes)
             throws SQLException {
         String sql = "SELECT lt.lab_theory_id, c.course_code, lt.session_type, "
@@ -108,7 +104,6 @@ public final class LabTheoryDAO {
                 "SELECT COUNT(*) FROM teacher_assignments WHERE lab_theory_id=?", labTheoryId);
     }
 
-    // The most classes of this part any one section has in the timetable.
     public int mostScheduledInOneSection(Connection connection, int labTheoryId)
             throws SQLException {
         return SqlUtil.queryInt(connection, "SELECT COALESCE(MAX(n),0) FROM (SELECT COUNT(*) n "
