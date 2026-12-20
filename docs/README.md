@@ -2,7 +2,7 @@
 
 A Java Swing desktop app that builds a clash-free, compact weekly timetable for a CUI Abbottabad BS Computer Science student from the university's published class schedule, stored in MySQL. It uses no Java collection classes: lists, maps, sets and stacks come from the project's own `datastructures` package.
 
-The main window also has **Fasha**, a course-advice chatbot built by Faseeh Ur Rehman and Shaheer Zeb Khan, opened from the **Fasha** button next to **Optimize**. It reads the courses and timetable on screen and advises students of any program or university in the database whether to drop, keep or pick a course. It only advises and never writes to the database. It uses the free Google Gemini model `gemini-3.5-flash` and needs `GEMINI_API_KEY` in `.env`. See [frontend/code-explained.md](frontend/code-explained.md) §9 and [backend/architecture.md](backend/architecture.md) (`ai` package).
+The main window also has **Fasha**, a course-advice chatbot built by Faseeh Ur Rehman and Shaheer Zeb Khan, opened from the **Fasha** button next to **Optimize**. It reads the courses and timetable on screen and advises students of any program or university in the database whether to drop, keep or pick a course. It only advises and never writes to the database. It uses the free Google Gemini model `gemini-3.5-flash` and needs `GEMINI_API_KEY` in `.env`. See [ai-explained.md](ai-explained.md).
 
 The project also contains an **Administration Portal**, opened from the optimizer's **Admin** button (`main.Main` is the only entry point), for administrators that edits the same database: see [admin-portal.md](admin-portal.md).
 
@@ -13,6 +13,7 @@ The project also contains an **Administration Portal**, opened from the optimize
 | **Overview** | |
 | [flows-explained.md](flows-explained.md) | **Start here if you're new.** Every flow in plain English: which function does what, step by step, with a glossary |
 | [optimizer-explained.md](optimizer-explained.md) | **How the optimizer works, in short**: tasks, the backtracking search, scoring, fallback |
+| [ai-explained.md](ai-explained.md) | **How Fasha, the AI course advisor, works**: setup, the screen snapshot, the instructions, the Gemini request, errors, privacy |
 | [DSA.md](DSA.md) | **The data structures**: the `datastructures` package (ArrayList, HashMap, HashSet, Stack), how each is built, and where the app uses it |
 | [admin-portal.md](admin-portal.md) | **The Administration Portal**: login from `.env`, every screen, offerings and assignments, scheduling rules, safe deletion |
 | [faq.md](faq.md) | Short answers to common questions |
