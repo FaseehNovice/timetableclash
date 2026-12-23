@@ -100,7 +100,7 @@ public final class AdvisorChatPanel extends JPanel {
         appendNote("Hi, I'm Fasha! Ask me whether to drop or continue a course, which electives to"
                 + " pick, or why your timetable clashes. I use the courses and timetable on"
                 + " screen and only advise: you make the changes yourself.\n"
-                + "Your course list and timetable (no personal details) are sent to Google"
+                + "Your course list and timetable are sent to Google"
                 + " Gemini to answer.");
         checkConfig();
         setExpanded(false);

@@ -1,22 +1,14 @@
--- Creates the university_timetable database with empty tables.
--- Running it again deletes the old database first. All data is then entered
--- through the Administration Portal (the "Admin" button in the app).
--- This is a reset script: the applications never run it themselves.
-
 DROP DATABASE IF EXISTS university_timetable;
 CREATE DATABASE university_timetable;
 
 USE university_timetable;
 
--- A degree program, e.g. BS Computer Science.
 CREATE TABLE programs(
     program_id int primary key,
     program_name varchar(120) not null,
     UNIQUE KEY uq_program_name (program_name)
 );
 
--- One intake (batch) of students, e.g. FA24 = admitted in Fall 2024,
--- and the semester those students are in now.
 CREATE TABLE intakes(
     intake_id int primary key,
     program_id int not null,
@@ -36,7 +28,6 @@ CREATE TABLE courses(
     UNIQUE KEY uq_course_code (course_code)
 );
 
--- Which courses an intake studies, and in which semester.
 CREATE TABLE curriculum(
     intake_id int not null,
     course_id int not null,
@@ -48,8 +39,6 @@ CREATE TABLE curriculum(
     CHECK (semester_number BETWEEN 1 AND 8)
 );
 
--- The lab and theory parts of a course: how long one class lasts and how
--- many classes a week a student attends.
 CREATE TABLE lab_theory(
     lab_theory_id int auto_increment primary key,
     course_id int not null,
@@ -70,8 +59,6 @@ CREATE TABLE teachers(
     UNIQUE KEY uq_teacher_name (teacher_name)
 );
 
--- A section of an intake (e.g. FA24-BCS-A) or an elective group of one
--- (FA23-BCS-A G1). Offerings and classes name their section.
 CREATE TABLE sections(
     section_id int auto_increment primary key,
     intake_id int not null,
@@ -81,10 +68,6 @@ CREATE TABLE sections(
     UNIQUE KEY uq_section_intake_name (intake_id, section_name)
 );
 
--- One class in the university timetable: a lab or theory class of a course,
--- taught to one section of an intake at a fixed day and time.
--- section_name is a plain label (e.g. 'FA24-BCS-A', or 'FA23-BCS-A G1' for an
--- elective group); a student takes every class of a course from one section.
 CREATE TABLE timetable_slots(
     slot_id int auto_increment primary key,
     lab_theory_id int not null,
@@ -105,24 +88,19 @@ CREATE TABLE timetable_slots(
     CHECK (start_time < end_time)
 );
 
--- A curriculum course actually offered to one section of an intake.
--- Being in the curriculum does not make a course offered.
+
 CREATE TABLE course_offerings(
     offering_id int auto_increment primary key,
     intake_id int not null,
     course_id int not null,
     section_name varchar(40) not null,
-    CONSTRAINT fk_offering_curriculum FOREIGN KEY (intake_id, course_id)
-        REFERENCES curriculum(intake_id, course_id),
-    CONSTRAINT fk_offering_section FOREIGN KEY (intake_id, section_name)
-        REFERENCES sections(intake_id, section_name),
+    CONSTRAINT fk_offering_curriculum FOREIGN KEY (intake_id, course_id) REFERENCES curriculum(intake_id, course_id),
+    CONSTRAINT fk_offering_section FOREIGN KEY (intake_id, section_name) REFERENCES sections(intake_id, section_name),
     UNIQUE KEY uq_offering (intake_id, course_id, section_name),
     UNIQUE KEY uq_offering_course (offering_id, course_id),
     INDEX idx_offering_section (section_name)
 );
 
--- The teacher of one lab or theory part of an offering. Only this teacher
--- may teach that part's timetable slots.
 CREATE TABLE teacher_assignments(
     assignment_id int auto_increment primary key,
     offering_id int not null,

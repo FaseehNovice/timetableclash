@@ -52,7 +52,7 @@ public final class TimetableOptimizer {
     }
 
     private ArrayList<TimetableItem> bestEffort(ArrayList<Task> tasks,
-                                                HashMap<Integer, ArrayList<TimetableSlot>> byLabTheory) {
+                                            HashMap<Integer, ArrayList<TimetableSlot>> byLabTheory) {
         ArrayList<Task> ordered = tasks.copy();
         ordered.sort(new Comparator<Task>() {
             @Override

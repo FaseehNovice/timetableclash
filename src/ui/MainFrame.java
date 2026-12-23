@@ -54,7 +54,7 @@ public final class MainFrame extends JFrame {
 
     public MainFrame(TimetableRepository repository) {
         timetableService = new TimetableService(repository);
-        setTitle("COMSATS Timetable Optimizer  ·  " + timetableService.sourceName());
+        setTitle("Fashamizer");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1100, 700));
         getContentPane().setBackground(UIUtils.BACKGROUND);
