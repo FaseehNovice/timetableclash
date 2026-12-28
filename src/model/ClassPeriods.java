@@ -45,21 +45,8 @@ public final class ClassPeriods {
         return index >= 0 && index < COUNT && !start(index).plusMinutes(minutes).isAfter(DAY_END);
     }
 
-    public static int lastStartFor(int minutes) {
-        for (int i = COUNT - 1; i >= 0; i--) {
-            if (fits(i, minutes)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     public static boolean isWhole(int minutes) {
         return minutes > 0 && minutes % LENGTH_MINUTES == 0;
-    }
-
-    public static int roundUp(int minutes) {
-        return Math.max(1, (minutes + LENGTH_MINUTES - 1) / LENGTH_MINUTES) * LENGTH_MINUTES;
     }
 
     public static String startsText() {

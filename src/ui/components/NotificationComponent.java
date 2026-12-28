@@ -11,20 +11,13 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public final class NotificationComponent extends JComponent {
     public enum Kind { SUCCESS, INFO, WARNING, ERROR }
 
     private String message = "";
     private Kind kind = Kind.INFO;
-    private final Timer timer = new Timer(6000, new ActionListener() {
-        @Override
-        public void actionPerformed(ActionEvent event) {
-            clear();
-        }
-    });
+    private final Timer timer = new Timer(6000, event -> clear());
 
     public NotificationComponent() {
         setOpaque(false);

@@ -3,7 +3,6 @@ package ui.components;
 import ui.UIUtils;
 
 import javax.swing.JTextField;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;

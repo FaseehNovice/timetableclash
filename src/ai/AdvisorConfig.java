@@ -8,7 +8,6 @@ import java.nio.file.Path;
 
 public final class AdvisorConfig {
     public static final String FILE_NAME = ".env";
-    // public static final String MODEL = "gemini-3.5-flash";
 
     private static final String API_KEY = "GEMINI_API_KEY";
 

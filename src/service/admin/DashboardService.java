@@ -6,7 +6,6 @@ import model.CourseOffering;
 import model.DashboardStats;
 import model.Teacher;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 
 public final class DashboardService {
@@ -18,38 +17,18 @@ public final class DashboardService {
     }
 
     public DashboardStats stats() throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<DashboardStats>() {
-            @Override
-            public DashboardStats run(Connection connection) throws SQLException {
-                return dashboardDAO.load(connection, Teacher.PLACEHOLDER_NAME);
-            }
-        });
+        return runner.read(connection -> dashboardDAO.load(connection, Teacher.PLACEHOLDER_NAME));
     }
 
     public ArrayList<CourseOffering> withoutTeacher() throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<CourseOffering>>() {
-            @Override
-            public ArrayList<CourseOffering> run(Connection connection) throws SQLException {
-                return dashboardDAO.findActiveWithoutTeacher(connection, Teacher.PLACEHOLDER_NAME);
-            }
-        });
+        return runner.read(connection -> dashboardDAO.findActiveWithoutTeacher(connection, Teacher.PLACEHOLDER_NAME));
     }
 
     public ArrayList<CourseOffering> withoutClasses() throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<CourseOffering>>() {
-            @Override
-            public ArrayList<CourseOffering> run(Connection connection) throws SQLException {
-                return dashboardDAO.findActiveWithoutSlots(connection);
-            }
-        });
+        return runner.read(dashboardDAO::findActiveWithoutSlots);
     }
 
     public boolean schemaReady() throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<Boolean>() {
-            @Override
-            public Boolean run(Connection connection) throws SQLException {
-                return dashboardDAO.hasAdminTables(connection);
-            }
-        });
+        return runner.read(dashboardDAO::hasAdminTables);
     }
 }

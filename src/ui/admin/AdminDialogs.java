@@ -14,7 +14,6 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Window;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 
@@ -28,12 +27,9 @@ public final class AdminDialogs {
         JDialog dialog = base(owner, title);
         CustomButton yes = new CustomButton(action, danger ? UIUtils.DANGER : UIUtils.PRIMARY);
         CustomButton no = CustomButton.secondary("Cancel");
-        yes.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                answer[0] = true;
-                dialog.dispose();
-            }
+        yes.addActionListener(event -> {
+            answer[0] = true;
+            dialog.dispose();
         });
         no.addActionListener(close(dialog));
         layout(dialog, title, message, danger ? UIUtils.DANGER : UIUtils.PRIMARY, yes, no);
@@ -61,12 +57,7 @@ public final class AdminDialogs {
     }
 
     static ActionListener close(JDialog dialog) {
-        return new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                dialog.dispose();
-            }
-        };
+        return event -> dialog.dispose();
     }
 
     static JTextArea text(String message) {

@@ -29,7 +29,7 @@ A list backed by an array `T[] arr` and a count `size`. When the array is full, 
 | `get` returned `null` for a bad index; `replace` accepted `index == size` | Bugs hide as `null` | Both throw `IndexOutOfBoundsException` |
 | `contains` / `indexOf` called `arr[i].equals(obj)` | `NullPointerException` when the list holds `null` | `Objects.equals(arr[i], obj)` |
 | `addStart` checked `size > capacity` and grew by one each time | Wrong check, slow growth | Grows like `add`, then shifts |
-| `toArray` used `java.util.Arrays.copyOf` | `Arrays` is a `java.util` collection helper | `toArray(T[] target)` with `System.arraycopy` |
+| `toArray` used `java.util.Arrays.copyOf` | `Arrays` is a `java.util` collection helper; nothing called it | Removed |
 | — | The app sorts often | **`sort(Comparator)`** added: merge sort |
 | — | | `of(...)`, `addAll`, `copy`, `getLast`, `removeLast`, `toString` added; `remove(T)` returns whether it removed |
 

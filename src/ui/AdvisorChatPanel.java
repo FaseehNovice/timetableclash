@@ -33,8 +33,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Toolkit;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
@@ -84,18 +82,8 @@ public final class AdvisorChatPanel extends JPanel {
         buildDrawer();
         add(drawer, BorderLayout.CENTER);
 
-        cooldownTimer = new Timer(1000, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                tickCooldown();
-            }
-        });
-        elapsedTimer = new Timer(1000, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                updateThinking();
-            }
-        });
+        cooldownTimer = new Timer(1000, event -> tickCooldown());
+        elapsedTimer = new Timer(1000, event -> updateThinking());
         wire();
         appendNote("Ask whether to drop or continue a course, which electives to"
                 + " pick, or why your timetable clashes. I read the courses and timetable on"
@@ -191,40 +179,17 @@ public final class AdvisorChatPanel extends JPanel {
     }
 
     private void wire() {
-        sendButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (busy) {
-                    stop();
-                } else {
-                    ask(input.getText());
-                }
-            }
-        });
-        input.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
+        sendButton.addActionListener(event -> {
+            if (busy) {
+                stop();
+            } else {
                 ask(input.getText());
             }
         });
-        newChatButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                resetConversation();
-            }
-        });
-        hideButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                setExpanded(false);
-            }
-        });
-        checkAgainButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                checkConfig();
-            }
-        });
+        input.addActionListener(event -> ask(input.getText()));
+        newChatButton.addActionListener(event -> resetConversation());
+        hideButton.addActionListener(event -> setExpanded(false));
+        checkAgainButton.addActionListener(event -> checkConfig());
     }
 
     private void ask(String rawQuestion) {

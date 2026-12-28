@@ -21,8 +21,6 @@ import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public final class TeacherTimetablePage extends AdminPage {
     private final JComboBox<Teacher> teacher = AdminUI.combo();
@@ -122,20 +120,12 @@ public final class TeacherTimetablePage extends AdminPage {
         body.add(lists, BorderLayout.SOUTH);
         setBody(body);
 
-        teacher.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (!updatingTeachers) {
-                    loadWeek();
-                }
+        teacher.addActionListener(event -> {
+            if (!updatingTeachers) {
+                loadWeek();
             }
         });
-        refresh.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                refresh();
-            }
-        });
+        refresh.addActionListener(event -> refresh());
     }
 
     private static String hours(int minutes) {
@@ -159,29 +149,21 @@ public final class TeacherTimetablePage extends AdminPage {
 
     @Override
     public void refresh() {
-        run("Loading teachers…", new Job<ArrayList<Teacher>>() {
-            @Override
-            public ArrayList<Teacher> call() throws Exception {
-                return context.portal().teachers().teachers();
-            }
-        }, new Then<ArrayList<Teacher>>() {
-            @Override
-            public void accept(ArrayList<Teacher> teachers) {
-                Teacher current = (Teacher) teacher.getSelectedItem();
-                int want = pendingTeacher != null ? pendingTeacher
-                        : current == null ? -1 : current.id();
-                pendingTeacher = null;
-                updatingTeachers = true;
-                teacher.removeAllItems();
-                for (Teacher t : teachers) {
-                    teacher.addItem(t);
-                    if (t.id() == want) {
-                        teacher.setSelectedItem(t);
-                    }
+        run("Loading teachers…", () -> context.portal().teachers().teachers(), teachers -> {
+            Teacher current = (Teacher) teacher.getSelectedItem();
+            int want = pendingTeacher != null ? pendingTeacher
+                    : current == null ? -1 : current.id();
+            pendingTeacher = null;
+            updatingTeachers = true;
+            teacher.removeAllItems();
+            for (Teacher t : teachers) {
+                teacher.addItem(t);
+                if (t.id() == want) {
+                    teacher.setSelectedItem(t);
                 }
-                updatingTeachers = false;
-                loadWeek();
             }
+            updatingTeachers = false;
+            loadWeek();
         });
     }
 
@@ -196,70 +178,62 @@ public final class TeacherTimetablePage extends AdminPage {
             summary.setText("Add teachers under Teachers first.");
             return;
         }
-        run("Loading " + chosen.name() + "'s week…", new Job<ArrayList<AdminSlot>>() {
-            @Override
-            public ArrayList<AdminSlot> call() throws Exception {
-                return context.portal().teachers().timetable(chosen.id());
+        run("Loading " + chosen.name() + "'s week…", () -> context.portal().teachers().timetable(chosen.id()), week -> {
+            if (request != loadRequest) {
+                return;
             }
-        }, new Then<ArrayList<AdminSlot>>() {
-            @Override
-            public void accept(ArrayList<AdminSlot> week) {
-                if (request != loadRequest) {
-                    return;
-                }
-                ArrayList<FreePeriod> free = TeacherService.freePeriods(week);
-                HashSet<Integer> clash = new HashSet<>();
-                int combined = 0;
-                if (!chosen.isPlaceholder()) {
-                    for (int i = 0; i < week.size(); i++) {
-                        for (int j = i + 1; j < week.size(); j++) {
-                            AdminSlot a = week.get(i);
-                            AdminSlot b = week.get(j);
-                            if (!ConflictDetector.overlaps(a.slot(), b.slot())) {
-                                continue;
-                            }
-                            boolean joint = a.slot().labTheoryId() == b.slot().labTheoryId()
-                                    && a.slot().startTime().equals(b.slot().startTime())
-                                    && a.slot().endTime().equals(b.slot().endTime());
-                            if (joint) {
-                                combined++;
-                            } else {
-                                clash.add(a.id());
-                                clash.add(b.id());
-                            }
+            ArrayList<FreePeriod> free = TeacherService.freePeriods(week);
+            HashSet<Integer> clash = new HashSet<>();
+            int combined = 0;
+            if (!chosen.isPlaceholder()) {
+                for (int i = 0; i < week.size(); i++) {
+                    for (int j = i + 1; j < week.size(); j++) {
+                        AdminSlot a = week.get(i);
+                        AdminSlot b = week.get(j);
+                        if (!ConflictDetector.overlaps(a.slot(), b.slot())) {
+                            continue;
+                        }
+                        boolean joint = a.slot().labTheoryId() == b.slot().labTheoryId()
+                                && a.slot().startTime().equals(b.slot().startTime())
+                                && a.slot().endTime().equals(b.slot().endTime());
+                        if (joint) {
+                            combined++;
+                        } else {
+                            clash.add(a.id());
+                            clash.add(b.id());
                         }
                     }
                 }
-                grid.setSlots(week, clash);
-                grid.setFree(new ArrayList<>());
-                classModel.setRows(week);
-                freeModel.setRows(free);
-                int minutes = 0;
-                int labs = 0;
-                HashSet<String> days = new HashSet<>();
-                for (AdminSlot slot : week) {
-                    minutes += TeachingDay.minutesBetween(slot.slot().startTime(),
-                            slot.slot().endTime());
-                    if (slot.slot().isLab()) {
-                        labs++;
-                    }
-                    days.add(slot.slot().dayOfWeek());
-                }
-                int freeMinutes = 0;
-                for (FreePeriod period : free) {
-                    freeMinutes += period.minutes();
-                }
-                summary.setText(UIUtils.count(week.size(), "class") + "  ·  " + (week.size() - labs)
-                        + " theory, " + labs + " lab  ·  " + hours(minutes)
-                        + " teaching over " + UIUtils.count(days.size(), "day") + "  ·  "
-                        + hours(freeMinutes) + " available"
-                        + (combined > 0 ? "  ·  " + UIUtils.count(combined, "combined class pair") : "")
-                        + (clash.isEmpty() ? "" : "  ·  " + UIUtils.count(clash.size(), "clashing class"))
-                        + (chosen.isPlaceholder() ? "  ·  TBA is a placeholder, not a person"
-                        : ""));
-                summary.setForeground(clash.isEmpty() ? UIUtils.MUTED
-                        : new java.awt.Color(252, 165, 165));
             }
+            grid.setSlots(week, clash);
+            grid.setFree(new ArrayList<>());
+            classModel.setRows(week);
+            freeModel.setRows(free);
+            int minutes = 0;
+            int labs = 0;
+            HashSet<String> days = new HashSet<>();
+            for (AdminSlot slot : week) {
+                minutes += TeachingDay.minutesBetween(slot.slot().startTime(),
+                        slot.slot().endTime());
+                if (slot.slot().isLab()) {
+                    labs++;
+                }
+                days.add(slot.slot().dayOfWeek());
+            }
+            int freeMinutes = 0;
+            for (FreePeriod period : free) {
+                freeMinutes += period.minutes();
+            }
+            summary.setText(UIUtils.count(week.size(), "class") + "  ·  " + (week.size() - labs)
+                    + " theory, " + labs + " lab  ·  " + hours(minutes)
+                    + " teaching over " + UIUtils.count(days.size(), "day") + "  ·  "
+                    + hours(freeMinutes) + " available"
+                    + (combined > 0 ? "  ·  " + UIUtils.count(combined, "combined class pair") : "")
+                    + (clash.isEmpty() ? "" : "  ·  " + UIUtils.count(clash.size(), "clashing class"))
+                    + (chosen.isPlaceholder() ? "  ·  TBA is a placeholder, not a person"
+                    : ""));
+            summary.setForeground(clash.isEmpty() ? UIUtils.MUTED
+                    : new java.awt.Color(252, 165, 165));
         });
     }
 }

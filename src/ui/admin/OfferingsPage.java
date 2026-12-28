@@ -27,13 +27,10 @@ import javax.swing.RowFilter;
 import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -112,18 +109,8 @@ public final class OfferingsPage extends AdminPage {
         content.add(bottom, BorderLayout.SOUTH);
         setBody(AdminUI.card(content, 14));
 
-        selector.setListener(new Runnable() {
-            @Override
-            public void run() {
-                loadRows(null);
-            }
-        });
-        statusFilter.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                applyFilter();
-            }
-        });
+        selector.setListener(() -> loadRows(null));
+        statusFilter.addActionListener(event -> applyFilter());
         search.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
@@ -140,12 +127,7 @@ public final class OfferingsPage extends AdminPage {
                 applyFilter();
             }
         });
-        table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                showDetail();
-            }
-        });
+        table.getSelectionModel().addListSelectionListener(event -> showDetail());
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
@@ -169,25 +151,22 @@ public final class OfferingsPage extends AdminPage {
     }
 
     private ActionListener listener(int action) {
-        return new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (isRunning()) {
-                    return;
-                }
-                switch (action) {
-                    case 0 -> refresh();
-                    case 1 -> offerCourse();
-                    case 2 -> assignTeachers();
-                    case 3 -> {
-                        OfferingRow row = selected();
-                        if (row != null && row.offered()) {
-                            context.showPage("slots", row.offering());
-                        }
+        return event -> {
+            if (isRunning()) {
+                return;
+            }
+            switch (action) {
+                case 0 -> refresh();
+                case 1 -> offerCourse();
+                case 2 -> assignTeachers();
+                case 3 -> {
+                    OfferingRow row = selected();
+                    if (row != null && row.offered()) {
+                        context.showPage("slots", row.offering());
                     }
-                    case 4 -> renameSection();
-                    default -> withdrawOffering();
                 }
+                case 4 -> renameSection();
+                default -> withdrawOffering();
             }
         };
     }
@@ -295,28 +274,22 @@ public final class OfferingsPage extends AdminPage {
 
     @Override
     public void refresh() {
-        run("Loading intakes…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().academics().programs(),
-                        context.portal().academics().intakes()};
+        run("Loading intakes…", () -> {
+            return new Object[] {context.portal().academics().programs(),
+                    context.portal().academics().intakes()};
+        }, value -> {
+            ArrayList<Program> programs = new ArrayList<>();
+            for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
+                programs.add(row.program());
             }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                ArrayList<Program> programs = new ArrayList<>();
-                for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
-                    programs.add(row.program());
-                }
-                selector.setData(programs, (ArrayList<Intake>) value[1]);
-                Integer focus = null;
-                if (pending instanceof CourseOffering offering) {
-                    selector.select(offering.intakeId(), offering.semester());
-                    focus = offering.id();
-                }
-                pending = null;
-                loadRows(focus);
+            selector.setData(programs, (ArrayList<Intake>) value[1]);
+            Integer focus = null;
+            if (pending instanceof CourseOffering offering) {
+                selector.select(offering.intakeId(), offering.semester());
+                focus = offering.id();
             }
+            pending = null;
+            loadRows(focus);
         });
     }
 
@@ -334,44 +307,36 @@ public final class OfferingsPage extends AdminPage {
             showDetail();
             return;
         }
-        run("Loading offerings…", new Job<ArrayList<OfferingRow>>() {
-            @Override
-            public ArrayList<OfferingRow> call() throws Exception {
-                return context.portal().offerings().rows(intake.id(), semester);
+        run("Loading offerings…", () -> context.portal().offerings().rows(intake.id(), semester), rows -> {
+            if (request != loadRequest) {
+                return;
             }
-        }, new Then<ArrayList<OfferingRow>>() {
-            @Override
-            public void accept(ArrayList<OfferingRow> rows) {
-                if (request != loadRequest) {
-                    return;
-                }
-                model.setRows(rows);
-                int offered = 0;
-                int notOffered = 0;
-                int needTeacher = 0;
-                for (OfferingRow row : rows) {
-                    if (!row.offered()) {
-                        notOffered++;
-                    } else {
-                        offered++;
-                        if (row.status() != OfferingRow.Status.ASSIGNED) {
-                            needTeacher++;
-                        }
+            model.setRows(rows);
+            int offered = 0;
+            int notOffered = 0;
+            int needTeacher = 0;
+            for (OfferingRow row : rows) {
+                if (!row.offered()) {
+                    notOffered++;
+                } else {
+                    offered++;
+                    if (row.status() != OfferingRow.Status.ASSIGNED) {
+                        needTeacher++;
                     }
                 }
-                setSubtitle(offered + " offered  ·  " + notOffered + " not offered  ·  "
-                        + needTeacher + " need a teacher");
-                if (focus != null) {
-                    for (int i = 0; i < table.getRowCount(); i++) {
-                        OfferingRow row = model.row(table.convertRowIndexToModel(i));
-                        if (row.offered() && row.offering().id() == focus) {
-                            table.setRowSelectionInterval(i, i);
-                            table.scrollRectToVisible(table.getCellRect(i, 0, true));
-                        }
+            }
+            setSubtitle(offered + " offered  ·  " + notOffered + " not offered  ·  "
+                    + needTeacher + " need a teacher");
+            if (focus != null) {
+                for (int i = 0; i < table.getRowCount(); i++) {
+                    OfferingRow row = model.row(table.convertRowIndexToModel(i));
+                    if (row.offered() && row.offering().id() == focus) {
+                        table.setRowSelectionInterval(i, i);
+                        table.scrollRectToVisible(table.getCellRect(i, 0, true));
                     }
                 }
-                showDetail();
             }
+            showDetail();
         });
     }
 
@@ -381,17 +346,7 @@ public final class OfferingsPage extends AdminPage {
         if (row == null || intake == null) {
             return;
         }
-        run("Loading sections…", new Job<ArrayList<String>>() {
-            @Override
-            public ArrayList<String> call() throws Exception {
-                return context.portal().offerings().sections(intake.id());
-            }
-        }, new Then<ArrayList<String>>() {
-            @Override
-            public void accept(ArrayList<String> sections) {
-                openOfferForm(row, intake, sections);
-            }
-        });
+        run("Loading sections…", () -> context.portal().offerings().sections(intake.id()), sections -> openOfferForm(row, intake, sections));
     }
 
     private void openOfferForm(OfferingRow row, Intake intake, ArrayList<String> sections) {
@@ -416,15 +371,12 @@ public final class OfferingsPage extends AdminPage {
         form.addWide(AdminUI.muted("Pick an existing section or type a new one, e.g. "
                 + intake.name() + "-BCS-A or " + intake.name() + "-BCS-A G1 for an elective "
                 + "group."));
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                Object value = section.getEditor().getItem();
-                String name = value == null ? "" : value.toString();
-                context.portal().offerings().offer(intake.id(), row.entry().course().id(), name);
-                return row.entry().course().code() + " is now offered to " + name.trim()
-                        + ". Assign its teachers next.";
-            }
+        form.onSubmit(() -> {
+            Object value = section.getEditor().getItem();
+            String name = value == null ? "" : value.toString();
+            context.portal().offerings().offer(intake.id(), row.entry().course().id(), name);
+            return row.entry().course().code() + " is now offered to " + name.trim()
+                    + ". Assign its teachers next.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -442,12 +394,9 @@ public final class OfferingsPage extends AdminPage {
         FormDialog form = new FormDialog(context, "Rename section", "Save");
         form.addWide(AdminUI.muted(row.offering().label()));
         form.addField("Section", section);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                context.portal().offerings().renameSection(row.offering().id(), section.getText());
-                return "Section renamed.";
-            }
+        form.onSubmit(() -> {
+            context.portal().offerings().renameSection(row.offering().id(), section.getText());
+            return "Section renamed.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -461,40 +410,24 @@ public final class OfferingsPage extends AdminPage {
             return;
         }
         CourseOffering offering = row.offering();
-        run("Checking classes…", new Job<Integer>() {
-            @Override
-            public Integer call() throws Exception {
-                return context.portal().offerings().scheduledClasses(offering.id());
+        run("Checking classes…", () -> context.portal().offerings().scheduledClasses(offering.id()), classes -> {
+            String message = "Withdraw " + offering.label() + "? Its teacher assignments "
+                    + "are removed and the course goes back to \"Not offered\".";
+            if (classes > 0) {
+                message += "\n\nIt has " + UIUtils.count(classes, "class") + " in the timetable. They "
+                        + "will be DELETED too, and students will no longer see them in "
+                        + "the optimizer.";
             }
-        }, new Then<Integer>() {
-            @Override
-            public void accept(Integer classes) {
-                String message = "Withdraw " + offering.label() + "? Its teacher assignments "
-                        + "are removed and the course goes back to \"Not offered\".";
-                if (classes > 0) {
-                    message += "\n\nIt has " + UIUtils.count(classes, "class") + " in the timetable. They "
-                            + "will be DELETED too, and students will no longer see them in "
-                            + "the optimizer.";
-                }
-                if (!AdminDialogs.confirm(context.window(), "Withdraw offering", message,
-                        classes > 0 ? "Withdraw and delete " + UIUtils.count(classes, "class")
-                                : "Withdraw", true)) {
-                    return;
-                }
-                run("Withdrawing offering…", new Job<Integer>() {
-                    @Override
-                    public Integer call() throws Exception {
-                        return context.portal().offerings().withdraw(offering.id(), classes > 0);
-                    }
-                }, new Then<Integer>() {
-                    @Override
-                    public void accept(Integer removed) {
-                        success(offering.label() + " withdrawn"
-                                + (removed > 0 ? "; " + UIUtils.count(removed, "class") + " deleted." : "."));
-                        loadRows(null);
-                    }
-                });
+            if (!AdminDialogs.confirm(context.window(), "Withdraw offering", message,
+                    classes > 0 ? "Withdraw and delete " + UIUtils.count(classes, "class")
+                            : "Withdraw", true)) {
+                return;
             }
+            run("Withdrawing offering…", () -> context.portal().offerings().withdraw(offering.id(), classes > 0), removed -> {
+                success(offering.label() + " withdrawn"
+                        + (removed > 0 ? "; " + UIUtils.count(removed, "class") + " deleted." : "."));
+                loadRows(null);
+            });
         });
     }
 
@@ -508,18 +441,12 @@ public final class OfferingsPage extends AdminPage {
                     + " has no lab or theory parts yet. Add them under Courses first.", true);
             return;
         }
-        run("Loading teachers…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().teachers().teachers(),
-                        context.portal().schedule().slotsForOffering(row.offering().id())};
-            }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                new AssignDialog(row, (ArrayList<Teacher>) value[0],
-                        (ArrayList<AdminSlot>) value[1]).open();
-            }
+        run("Loading teachers…", () -> {
+            return new Object[] {context.portal().teachers().teachers(),
+                    context.portal().schedule().slotsForOffering(row.offering().id())};
+        }, value -> {
+            new AssignDialog(row, (ArrayList<Teacher>) value[0],
+                    (ArrayList<AdminSlot>) value[1]).open();
         });
     }
 
@@ -548,12 +475,7 @@ public final class OfferingsPage extends AdminPage {
                         picker.setSelectedItem(teacher);
                     }
                 }
-                picker.addActionListener(new ActionListener() {
-                    @Override
-                    public void actionPerformed(ActionEvent event) {
-                        preview(part, picker);
-                    }
-                });
+                picker.addActionListener(event -> preview(part, picker));
                 picker.addFocusListener(new java.awt.event.FocusAdapter() {
                     @Override
                     public void focusGained(java.awt.event.FocusEvent event) {
@@ -583,12 +505,7 @@ public final class OfferingsPage extends AdminPage {
             under.add(conflicts, BorderLayout.SOUTH);
             gridBox.add(under, BorderLayout.SOUTH);
             form.addWide(gridBox);
-            form.onSubmit(new FormDialog.Submit() {
-                @Override
-                public String run() throws Exception {
-                    return save();
-                }
-            });
+            form.onSubmit(() -> save());
             preview(row.parts().get(0), pickers.get(0));
             if (form.open()) {
                 success(form.resultMessage());

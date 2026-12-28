@@ -314,7 +314,7 @@ No program code runs during compiling. It's only translation.
    - **If it worked:**
      - Stores the catalog.
      - **Selects nothing.** Every course starts unticked; you choose them yourself.
-     - **`CourseSelectionPanel.setCatalog()`** builds one **`CourseCard`** per course. Each card shows the course name, credit hours and the "main" teacher, which **`CourseCatalog.primaryTeacher()`** works out as the teacher who teaches most of that course's classes, with lectures counting three times as much as labs. It writes the intake summary (e.g. "FA24 · BS Computer Science · Semester 5"). Then **`CourseSelectionPanel.rebuildCards()`** puts the cards on screen in groups: **Core**, **Elective**, then **Earlier: semester 1, 2, …** Selected cards get a lighter surface and a blue bar on the left (none at first).
+     - **`CourseSelectionPanel.setCatalog()`** builds one **`CourseCard`** per course. Each card shows the course name and its credit hours. It writes the intake summary (e.g. "FA24 · BS Computer Science · Semester 5"). Then **`CourseSelectionPanel.rebuildCards()`** puts the cards on screen in groups: **Core**, **Elective**, then **Earlier: semester 1, 2, …** Selected cards get a lighter surface and a blue bar on the left (none at first).
      - Marks this as a "fresh start" for the undo history (`freshHistory = true`).
      - Calls **`MainFrame.optimize()`**. Go to Flow 5.
 
@@ -582,18 +582,16 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
 
 4. **Update the course list.** **`CourseListPanel.setData(catalog, timetable, selected, clashes, options)`** rebuilds the table rows:
    - A heading row: "Selected · 6 courses, 14 classes", with "· 2 clashing" added if there are clashes.
-   - If nothing is selected, a hint row: "No courses selected yet. Click a course card or drag it onto the timetable."
+   - If nothing is selected, a hint row: "No courses selected yet. Click a course card or drag it onto the timetable".
    - For each selected course (in the left panel's order): if it has no class on the timetable, one row with "-" for type, day and time. Otherwise one row per class, lectures before labs, then by day and time. All have the status **"Selected"** and a **bin icon**. Clashing rows get a **dark red** background.
    - A heading row: "Other options · N clash-free classes in other sections, passed over for earlier, more compact slots".
-   - If there are none, a hint row: "No other section fits the selected courses without a clash."
+   - If there are none, a hint row: "No other section fits the selected courses without a clash".
    - One row per option with status **"Other option"**, in dimmer colours.
    - The table is then redrawn: **`RowRenderer`** colours each cell, **`ListTable.paintComponent()`** draws heading and hint rows across the full width, **`TrashIcon.paintIcon()`** draws the bin, and **`CourseListPanel.doLayout()`** gives each column its share of the width.
 
-5. **Update the teachers on the cards.** **`MainFrame.teachers()`** works out, for every course, the teacher of its **placed lecture** (or lab, if it has only a lab), or the "main" teacher (**`CourseCatalog.primaryTeacher()`**) if it isn't placed. **`CourseSelectionPanel.setTeachers()`** → **`CourseCard.setTeacher()`** shows that name on each card.
+5. **Update the summary line** at the top right, through **`TimetablePanel.setSummary()`**, e.g. "6 courses  ·  18 credit hours  ·  4 days  ·  no clashes". It's shown in light red when there are clashes ("…  ·  2 clashing").
 
-6. **Update the summary line** at the top right, through **`TimetablePanel.setSummary()`**, e.g. "6 courses  ·  18 credit hours  ·  4 days  ·  no clashes". It's shown in light red when there are clashes ("…  ·  2 clashing").
-
-7. **Switch buttons on or off:**
+6. **Switch buttons on or off:**
    - **Undo:** only if there's something to undo (**`TimetableEditHistory.canUndo()`**).
    - **Redo:** only if there's something to redo (**`canRedo()`**).
    - **Reset:** only if an optimizer result exists.
@@ -606,7 +604,7 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
    - **SUCCESS, green:** something worked ("Optimal timetable: …", "Switched …").
    - **INFO, blue:** neutral ("Undone.", "… removed from the timetable …").
    - **WARNING, amber:** your action was refused ("… is not offered at that time …").
-   - **ERROR, red:** a problem ("No clash-free timetable exists …", "Could not load courses …", a drop that created a clash).
+   - **ERROR, red:** a problem ("No clash-free timetable for this selection …", "Could not load courses …", a drop that created a clash).
    Long text is shortened with "…" (**`UIUtils.ellipsize()`**).
 3. After 6 seconds with no new message, the timer calls **`NotificationComponent.clear()`** and the bar empties. The bar **keeps its height** even when empty, so the grid never jumps up and down.
 
@@ -694,7 +692,7 @@ Each background job **writes down the counter's value when it starts**. In its `
 | `TimetableEditHistory.push()` | Saves a new version on the undo stack (empties the redo stack). | 5, 11, 12, 15, 18 |
 | `TimetableEditHistory.undo()` / `redo()` | Steps back / forward. | 16, 17 |
 | `TimetableEditHistory.canUndo()` / `canRedo()` | Is there a version to go to? | 16, 17, 19 |
-| `CourseCatalog.primaryTeacher()` | The course's main teacher. | 4, 19 |
+| `CourseCatalog.primaryTeacher()` | The course's main teacher, shown in the course list for a selected course with no class placed. | 19 |
 | `Course.fromEarlierSemester()` | Is this a course of an earlier semester? | 4 |
 | `ArrayList` / `HashMap` / `HashSet` / `Stack` | The project's own data structures (see [DSA.md](DSA.md)). | everywhere |
 
@@ -726,10 +724,9 @@ Each background job **writes down the counter's value when it starts**. In its `
 | `CourseSelectionPanel.fireSelection()` | Tells the main window the selection changed. | 7, 8, 9 |
 | `CourseSelectionPanel.setSelectedSilently()` | Updates the cards without triggering the optimizer. | 12, 15, 16, 17, 18 |
 | `CourseSelectionPanel.updateStatus()` | "N courses selected · M credit hours". | 7, 8, 9 |
-| `CourseSelectionPanel.setTeachers()` | Updates the teacher shown on cards. | 19 |
 | `CourseCard` mouse functions / `onHandle()` | Tell a click from a drag. | 7, 12, 21 |
 | `CourseCard.snapshot()` | Picture of the card for dragging. | 12 |
-| `CourseCard.setSelected()` / `setTeacher()` | Redraw as selected / change the teacher text. | 7, 19 |
+| `CourseCard.setSelected()` | Redraw as selected. | 7 |
 | `TimetableGrid.setData()` / `setEmptyMessage()` | Gives the grid its classes and empty text. | 19 |
 | `TimetableGrid.computeLayout()` | Works out each block's rectangle (lanes for clashes). | 14, 19 |
 | `TimetableGrid.itemAt()` | Which block is under the mouse. | 14, 21 |

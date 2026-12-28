@@ -10,8 +10,6 @@ import model.Timetable;
 import model.TimetableItem;
 import model.TimetableSlot;
 
-import java.util.Comparator;
-
 public final class TimetableOptimizer {
     private static final ArrayList<TimetableSlot> NONE = new ArrayList<>(1);
 
@@ -54,12 +52,9 @@ public final class TimetableOptimizer {
     private ArrayList<TimetableItem> bestEffort(ArrayList<Task> tasks,
                                             HashMap<Integer, ArrayList<TimetableSlot>> byLabTheory) {
         ArrayList<Task> ordered = tasks.copy();
-        ordered.sort(new Comparator<Task>() {
-            @Override
-            public int compare(Task a, Task b) {
-                return Integer.compare(byLabTheory.getOrDefault(a.labTheoryId(), NONE).size(),
-                        byLabTheory.getOrDefault(b.labTheoryId(), NONE).size());
-            }
+        ordered.sort((a, b) -> {
+            return Integer.compare(byLabTheory.getOrDefault(a.labTheoryId(), NONE).size(),
+                    byLabTheory.getOrDefault(b.labTheoryId(), NONE).size());
         });
         ArrayList<TimetableItem> items = new ArrayList<>();
         HashSet<Integer> used = new HashSet<>();
@@ -158,15 +153,12 @@ public final class TimetableOptimizer {
                 }
             }
 
-            chosenCompatible.sort(new Comparator<TimetableSlot>() {
-                @Override
-                public int compare(TimetableSlot a, TimetableSlot b) {
-                    int byStart = a.startTime().compareTo(b.startTime());
-                    if (byStart != 0) {
-                        return byStart;
-                    }
-                    return a.dayOfWeek().compareTo(b.dayOfWeek());
+            chosenCompatible.sort((a, b) -> {
+                int byStart = a.startTime().compareTo(b.startTime());
+                if (byStart != 0) {
+                    return byStart;
                 }
+                return a.dayOfWeek().compareTo(b.dayOfWeek());
             });
             for (TimetableSlot slot : chosenCompatible) {
                 assigned[chosenTask] = slot;

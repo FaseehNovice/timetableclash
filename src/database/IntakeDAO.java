@@ -69,10 +69,6 @@ public final class IntakeDAO {
                 + "AND intake_name=? AND intake_id<>?", programId, name, exceptId);
     }
 
-    public int nextId(Connection connection) throws SQLException {
-        return SqlUtil.queryInt(connection, "SELECT COALESCE(MAX(intake_id),0)+1 FROM intakes");
-    }
-
     public void insert(Connection connection, int id, int programId, String name, int year,
                        int semester) throws SQLException {
         SqlUtil.update(connection, "INSERT INTO intakes (intake_id, program_id, intake_name, "

@@ -14,5 +14,4 @@ public final class DatabaseConnection {
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection(config.url(), config.user(), config.password());
     }
-
 }

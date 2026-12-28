@@ -17,11 +17,8 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -81,18 +78,8 @@ public final class CurriculumPage extends AdminPage {
         content.add(summary, BorderLayout.SOUTH);
         setBody(AdminUI.card(content, 14));
 
-        selector.setListener(new Runnable() {
-            @Override
-            public void run() {
-                loadEntries();
-            }
-        });
-        table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                updateGuarded();
-            }
-        });
+        selector.setListener(() -> loadEntries());
+        table.getSelectionModel().addListSelectionListener(event -> updateGuarded());
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
@@ -109,18 +96,15 @@ public final class CurriculumPage extends AdminPage {
     }
 
     private ActionListener listener(int action) {
-        return new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (isRunning()) {
-                    return;
-                }
-                switch (action) {
-                    case 0 -> addEntry();
-                    case 1 -> editEntry();
-                    case 2 -> removeEntry();
-                    default -> refresh();
-                }
+        return event -> {
+            if (isRunning()) {
+                return;
+            }
+            switch (action) {
+                case 0 -> addEntry();
+                case 1 -> editEntry();
+                case 2 -> removeEntry();
+                default -> refresh();
             }
         };
     }
@@ -144,26 +128,20 @@ public final class CurriculumPage extends AdminPage {
 
     @Override
     public void refresh() {
-        run("Loading intakes…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().academics().programs(),
-                        context.portal().academics().intakes()};
+        run("Loading intakes…", () -> {
+            return new Object[] {context.portal().academics().programs(),
+                    context.portal().academics().intakes()};
+        }, value -> {
+            ArrayList<Program> programs = new ArrayList<>();
+            for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
+                programs.add(row.program());
             }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                ArrayList<Program> programs = new ArrayList<>();
-                for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
-                    programs.add(row.program());
-                }
-                selector.setData(programs, (ArrayList<Intake>) value[1]);
-                if (pendingSelection instanceof Intake intake) {
-                    selector.select(intake.id(), 0);
-                }
-                pendingSelection = null;
-                loadEntries();
+            selector.setData(programs, (ArrayList<Intake>) value[1]);
+            if (pendingSelection instanceof Intake intake) {
+                selector.select(intake.id(), 0);
             }
+            pendingSelection = null;
+            loadEntries();
         });
     }
 
@@ -177,36 +155,28 @@ public final class CurriculumPage extends AdminPage {
             summary.setText("Add a program and an intake first (Programs & Intakes).");
             return;
         }
-        run("Loading curriculum…", new Job<ArrayList<CurriculumEntry>>() {
-            @Override
-            public ArrayList<CurriculumEntry> call() throws Exception {
-                return context.portal().curriculum().entries(intake.id(), semester);
+        run("Loading curriculum…", () -> context.portal().curriculum().entries(intake.id(), semester), rows -> {
+            if (request != loadRequest) {
+                return;
             }
-        }, new Then<ArrayList<CurriculumEntry>>() {
-            @Override
-            public void accept(ArrayList<CurriculumEntry> rows) {
-                if (request != loadRequest) {
-                    return;
+            model.setRows(rows);
+            int credits = 0;
+            int compulsory = 0;
+            for (CurriculumEntry row : rows) {
+                credits += row.course().creditHours();
+                if (row.course().compulsory()) {
+                    compulsory++;
                 }
-                model.setRows(rows);
-                int credits = 0;
-                int compulsory = 0;
-                for (CurriculumEntry row : rows) {
-                    credits += row.course().creditHours();
-                    if (row.course().compulsory()) {
-                        compulsory++;
-                    }
-                }
-                String scope = semester == 0 ? "all semesters" : "semester " + semester;
-                summary.setText(rows.isEmpty()
-                        ? "No courses in " + scope + " of " + intake.name() + " yet. Use "
-                        + "\"Add course\"."
-                        : intake.name() + ", " + scope + ":  " + UIUtils.count(rows.size(), "course") + "  ·  "
-                        + credits + " credit hours  ·  " + compulsory + " compulsory  ·  "
-                        + (rows.size() - compulsory) + " elective");
-                setSubtitle(intake.name() + "  ·  semester " + intake.currentSemester());
-                updateGuarded();
             }
+            String scope = semester == 0 ? "all semesters" : "semester " + semester;
+            summary.setText(rows.isEmpty()
+                    ? "No courses in " + scope + " of " + intake.name() + " yet. Use "
+                    + "\"Add course\"."
+                    : intake.name() + ", " + scope + ":  " + UIUtils.count(rows.size(), "course") + "  ·  "
+                    + credits + " credit hours  ·  " + compulsory + " compulsory  ·  "
+                    + (rows.size() - compulsory) + " elective");
+            setSubtitle(intake.name() + "  ·  semester " + intake.currentSemester());
+            updateGuarded();
         });
     }
 
@@ -215,21 +185,13 @@ public final class CurriculumPage extends AdminPage {
         if (intake == null) {
             return;
         }
-        run("Loading courses…", new Job<ArrayList<Course>>() {
-            @Override
-            public ArrayList<Course> call() throws Exception {
-                return context.portal().curriculum().coursesOutside(intake.id());
+        run("Loading courses…", () -> context.portal().curriculum().coursesOutside(intake.id()), courses -> {
+            if (courses.isEmpty()) {
+                AdminDialogs.message(context.window(), "Nothing to add", "Every course is "
+                        + "already in the curriculum of " + intake.name() + ".", false);
+                return;
             }
-        }, new Then<ArrayList<Course>>() {
-            @Override
-            public void accept(ArrayList<Course> courses) {
-                if (courses.isEmpty()) {
-                    AdminDialogs.message(context.window(), "Nothing to add", "Every course is "
-                            + "already in the curriculum of " + intake.name() + ".", false);
-                    return;
-                }
-                openAddForm(intake, courses);
-            }
+            openAddForm(intake, courses);
         });
     }
 
@@ -247,19 +209,16 @@ public final class CurriculumPage extends AdminPage {
         form.addField("Course", course);
         form.addField("Semester", semester);
         form.addField("Type", compulsory);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                CourseChoice choice = (CourseChoice) course.getSelectedItem();
-                if (choice == null) {
-                    throw new ValidationException("Choose a course.");
-                }
-                int s = (Integer) semester.getSelectedItem();
-                context.portal().curriculum().add(intake.id(), choice.course().id(), s,
-                        compulsory.isSelected());
-                return choice.course().code() + " added to semester " + s + " of "
-                        + intake.name() + ".";
+        form.onSubmit(() -> {
+            CourseChoice choice = (CourseChoice) course.getSelectedItem();
+            if (choice == null) {
+                throw new ValidationException("Choose a course.");
             }
+            int s = (Integer) semester.getSelectedItem();
+            context.portal().curriculum().add(intake.id(), choice.course().id(), s,
+                    compulsory.isSelected());
+            return choice.course().code() + " added to semester " + s + " of "
+                    + intake.name() + ".";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -285,13 +244,10 @@ public final class CurriculumPage extends AdminPage {
             form.addWide(AdminUI.muted("Offered to " + UIUtils.count(row.offeringCount(), "section") + ": the "
                     + "semester can only change after those offerings are withdrawn."));
         }
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                context.portal().curriculum().update(intake.id(), row.course().id(),
-                        (Integer) semester.getSelectedItem(), compulsory.isSelected());
-                return row.course().code() + " saved.";
-            }
+        form.onSubmit(() -> {
+            context.portal().curriculum().update(intake.id(), row.course().id(),
+                    (Integer) semester.getSelectedItem(), compulsory.isSelected());
+            return row.course().code() + " saved.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -318,18 +274,12 @@ public final class CurriculumPage extends AdminPage {
                 "Remove", true)) {
             return;
         }
-        run("Removing course…", new Job<Void>() {
-            @Override
-            public Void call() throws Exception {
-                context.portal().curriculum().remove(intake.id(), row.course().id());
-                return null;
-            }
-        }, new Then<Void>() {
-            @Override
-            public void accept(Void value) {
-                success(row.course().code() + " removed from " + intake.name() + ".");
-                loadEntries();
-            }
+        run("Removing course…", () -> {
+            context.portal().curriculum().remove(intake.id(), row.course().id());
+            return null;
+        }, value -> {
+            success(row.course().code() + " removed from " + intake.name() + ".");
+            loadEntries();
         });
     }
 

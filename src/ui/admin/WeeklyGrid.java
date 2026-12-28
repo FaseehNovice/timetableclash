@@ -25,7 +25,6 @@ import java.awt.Shape;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.LocalTime;
-import java.util.Comparator;
 import java.util.function.Consumer;
 
 public final class WeeklyGrid extends JComponent {
@@ -419,12 +418,9 @@ public final class WeeklyGrid extends JComponent {
                     today.add(slot);
                 }
             }
-            today.sort(new Comparator<AdminSlot>() {
-                @Override
-                public int compare(AdminSlot a, AdminSlot b) {
-                    int byStart = a.slot().startTime().compareTo(b.slot().startTime());
-                    return byStart != 0 ? byStart : Integer.compare(a.id(), b.id());
-                }
+            today.sort((a, b) -> {
+                int byStart = a.slot().startTime().compareTo(b.slot().startTime());
+                return byStart != 0 ? byStart : Integer.compare(a.id(), b.id());
             });
             ArrayList<AdminSlot> drawn = new ArrayList<>();
             for (AdminSlot slot : today) {
@@ -740,21 +736,13 @@ public final class WeeklyGrid extends JComponent {
                 new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 6));
         legend.add(item(UIUtils.THEORY, "Theory"));
         legend.add(item(UIUtils.LAB, "Lab"));
-        legend.add(swatch(new Swatch() {
-            @Override
-            public void paint(Graphics2D g, Rectangle r) {
-                g.setColor(UIUtils.blend(UIUtils.THEORY, UIUtils.SURFACE, 0.22));
-                g.fillRoundRect(r.x, r.y, r.width, r.height, 4, 4);
-                g.setColor(UIUtils.alpha(UIUtils.THEORY, 150));
-                g.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, 4, 4);
-            }
+        legend.add(swatch((g, r) -> {
+            g.setColor(UIUtils.blend(UIUtils.THEORY, UIUtils.SURFACE, 0.22));
+            g.fillRoundRect(r.x, r.y, r.width, r.height, 4, 4);
+            g.setColor(UIUtils.alpha(UIUtils.THEORY, 150));
+            g.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, 4, 4);
         }, "Other courses of the section"));
-        legend.add(swatch(new Swatch() {
-            @Override
-            public void paint(Graphics2D g, Rectangle r) {
-                paintBusyBand(g, r);
-            }
-        }, "Teacher busy elsewhere"));
+        legend.add(swatch(WeeklyGrid::paintBusyBand, "Teacher busy elsewhere"));
         legend.add(item(UIUtils.SUCCESS, "Proposed class"));
         return legend;
     }

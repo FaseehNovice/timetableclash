@@ -44,10 +44,6 @@ public final class ProgramDAO {
                 "SELECT 1 FROM programs WHERE program_name=? AND program_id<>?", name, exceptId);
     }
 
-    public int nextId(Connection connection) throws SQLException {
-        return SqlUtil.queryInt(connection, "SELECT COALESCE(MAX(program_id),0)+1 FROM programs");
-    }
-
     public void insert(Connection connection, Program program) throws SQLException {
         SqlUtil.update(connection, "INSERT INTO programs (program_id, program_name) VALUES (?,?)",
                 program.id(), program.name());

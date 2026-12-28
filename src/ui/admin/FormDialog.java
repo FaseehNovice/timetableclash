@@ -15,21 +15,16 @@ import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.util.concurrent.Callable;
 
 public final class FormDialog {
-    public interface Submit {
-        String run() throws Exception;
-    }
-
     private final AdminContext context;
     private final JDialog dialog;
     private final JPanel fields = AdminUI.transparent(new GridBagLayout());
     private final JTextArea error = AdminDialogs.text("");
     private final CustomButton save;
     private final CustomButton cancel = CustomButton.secondary("Cancel");
-    private Submit submit;
+    private Callable<String> submit;
     private int row;
     private boolean saved;
     private String resultMessage;
@@ -54,12 +49,7 @@ public final class FormDialog {
         dialog.getRootPane().setDefaultButton(save);
 
         cancel.addActionListener(AdminDialogs.close(dialog));
-        save.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                submit();
-            }
-        });
+        save.addActionListener(event -> submit());
     }
 
     public void addField(String label, JComponent component) {
@@ -94,7 +84,7 @@ public final class FormDialog {
         fields.add(component, c);
     }
 
-    public void onSubmit(Submit action) {
+    public void onSubmit(Callable<String> action) {
         submit = action;
     }
 
@@ -131,7 +121,7 @@ public final class FormDialog {
         new SwingWorker<String, Void>() {
             @Override
             protected String doInBackground() throws Exception {
-                return submit.run();
+                return submit.call();
             }
 
             @Override

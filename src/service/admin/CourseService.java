@@ -25,102 +25,75 @@ public final class CourseService {
     }
 
     public ArrayList<CourseSummary> summaries() throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<CourseSummary>>() {
-            @Override
-            public ArrayList<CourseSummary> run(Connection connection) throws SQLException {
-                return courseDAO.findAllSummaries(connection);
-            }
-        });
+        return runner.read(courseDAO::findAllSummaries);
     }
 
     public int suggestId() throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException {
-                return courseDAO.nextId(connection);
-            }
-        });
+        return runner.read(courseDAO::nextId);
     }
 
     public void create(int id, String codeText, String titleText, int creditHours)
             throws SQLException, ValidationException {
         Course course = validCourse(id, codeText, titleText, creditHours);
-        runner.write(new TransactionRunner.Work<Void>() {
-            @Override
-            public Void run(Connection connection) throws SQLException, ValidationException {
-                if (courseDAO.find(connection, id, true) != null) {
-                    throw new ValidationException("Course ID " + id + " is already used.");
-                }
-                checkCode(connection, course);
-                courseDAO.insert(connection, course);
-                return null;
+        runner.write(connection -> {
+            if (courseDAO.find(connection, id, true) != null) {
+                throw new ValidationException("Course ID " + id + " is already used.");
             }
+            checkCode(connection, course);
+            courseDAO.insert(connection, course);
+            return null;
         });
     }
 
     public void update(int id, String codeText, String titleText, int creditHours)
             throws SQLException, ValidationException {
         Course course = validCourse(id, codeText, titleText, creditHours);
-        runner.write(new TransactionRunner.Work<Void>() {
-            @Override
-            public Void run(Connection connection) throws SQLException, ValidationException {
-                if (courseDAO.find(connection, id, true) == null) {
-                    throw new ValidationException("This course no longer exists.");
-                }
-                checkCode(connection, course);
-                courseDAO.update(connection, course);
-                return null;
+        runner.write(connection -> {
+            if (courseDAO.find(connection, id, true) == null) {
+                throw new ValidationException("This course no longer exists.");
             }
+            checkCode(connection, course);
+            courseDAO.update(connection, course);
+            return null;
         });
     }
 
     public int delete(int id) throws SQLException, ValidationException {
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                Course course = courseDAO.find(connection, id, true);
-                if (course == null) {
-                    throw new ValidationException("This course no longer exists.");
-                }
-                int entries = courseDAO.countCurriculum(connection, id);
-                int slots = courseDAO.countSlots(connection, id);
-                if (entries > 0 || slots > 0) {
-                    throw new ValidationException(course.code() + " is used by " + entries
-                            + " curriculum entr" + (entries == 1 ? "y" : "ies") + " and "
-                            + slots + " timetable class(es). Remove it from those curricula "
-                            + "and timetables first.");
-                }
-                int parts = partDAO.deleteForCourse(connection, id);
-                courseDAO.delete(connection, id);
-                return parts;
+        return runner.write(connection -> {
+            Course course = courseDAO.find(connection, id, true);
+            if (course == null) {
+                throw new ValidationException("This course no longer exists.");
             }
+            int entries = courseDAO.countCurriculum(connection, id);
+            int slots = courseDAO.countSlots(connection, id);
+            if (entries > 0 || slots > 0) {
+                throw new ValidationException(course.code() + " is used by " + entries
+                        + " curriculum entr" + (entries == 1 ? "y" : "ies") + " and "
+                        + slots + " timetable class(es). Remove it from those curricula "
+                        + "and timetables first.");
+            }
+            int parts = partDAO.deleteForCourse(connection, id);
+            courseDAO.delete(connection, id);
+            return parts;
         });
     }
 
     public ArrayList<LabTheory> parts(int courseId) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<LabTheory>>() {
-            @Override
-            public ArrayList<LabTheory> run(Connection connection) throws SQLException {
-                return partDAO.findForCourse(connection, courseId);
-            }
-        });
+        return runner.read(connection -> partDAO.findForCourse(connection, courseId));
     }
 
     public int addPart(int courseId, String type, int duration, int perWeek)
             throws SQLException, ValidationException {
         LabTheory part = validPart(0, courseId, type, duration, perWeek);
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                if (courseDAO.find(connection, courseId, true) == null) {
-                    throw new ValidationException("This course no longer exists.");
-                }
-                if (partDAO.typeTaken(connection, courseId, part.sessionType(), 0)) {
-                    throw new ValidationException("This course already has a "
-                            + label(part) + " part. Edit that one instead.");
-                }
-                return partDAO.insert(connection, part);
+        return runner.write(connection -> {
+            if (courseDAO.find(connection, courseId, true) == null) {
+                throw new ValidationException("This course no longer exists.");
             }
+            if (partDAO.typeTaken(connection, courseId, part.sessionType(), 0)) {
+                throw new ValidationException("This course already has a "
+                        + label(part) + " part. Edit that one instead.");
+            }
+            return partDAO.insert(connection, part);
         });
     }
 
@@ -157,23 +130,20 @@ public final class CourseService {
     }
 
     public void deletePart(int partId) throws SQLException, ValidationException {
-        runner.write(new TransactionRunner.Work<Void>() {
-            @Override
-            public Void run(Connection connection) throws SQLException, ValidationException {
-                LabTheory part = partDAO.find(connection, partId, true);
-                if (part == null) {
-                    throw new ValidationException("This session part no longer exists.");
-                }
-                int slots = partDAO.countSlots(connection, partId);
-                int assignments = partDAO.countAssignments(connection, partId);
-                if (slots > 0 || assignments > 0) {
-                    throw new ValidationException("This " + label(part) + " part has "
-                            + assignments + " teacher assignment(s) and " + slots
-                            + " timetable class(es). Remove those first.");
-                }
-                partDAO.delete(connection, partId);
-                return null;
+        runner.write(connection -> {
+            LabTheory part = partDAO.find(connection, partId, true);
+            if (part == null) {
+                throw new ValidationException("This session part no longer exists.");
             }
+            int slots = partDAO.countSlots(connection, partId);
+            int assignments = partDAO.countAssignments(connection, partId);
+            if (slots > 0 || assignments > 0) {
+                throw new ValidationException("This " + label(part) + " part has "
+                        + assignments + " teacher assignment(s) and " + slots
+                        + " timetable class(es). Remove those first.");
+            }
+            partDAO.delete(connection, partId);
+            return null;
         });
     }
 

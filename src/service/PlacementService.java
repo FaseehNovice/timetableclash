@@ -13,8 +13,6 @@ import model.TimetableSlot;
 import scheduling.ClashAnalyzer;
 import scheduling.ConflictDetector;
 
-import java.util.Comparator;
-
 public final class PlacementService {
 
     public PlacementResult placeCourse(Timetable timetable, CourseCatalog catalog,
@@ -85,26 +83,23 @@ public final class PlacementService {
                 }
             }
         }
-        options.sort(new Comparator<TimetableSlot>() {
-            @Override
-            public int compare(TimetableSlot a, TimetableSlot b) {
-                int result = Integer.compare(catalog.courseOrder(a.courseId()),
-                        catalog.courseOrder(b.courseId()));
-                if (result == 0) {
-                    result = a.sectionName().compareTo(b.sectionName());
-                }
-                if (result == 0) {
-                    result = b.sessionType().compareTo(a.sessionType());
-                }
-                if (result == 0) {
-                    result = Integer.compare(TeachingDay.indexOf(a.dayOfWeek()),
-                            TeachingDay.indexOf(b.dayOfWeek()));
-                }
-                if (result == 0) {
-                    result = a.startTime().compareTo(b.startTime());
-                }
-                return result;
+        options.sort((a, b) -> {
+            int result = Integer.compare(catalog.courseOrder(a.courseId()),
+                    catalog.courseOrder(b.courseId()));
+            if (result == 0) {
+                result = a.sectionName().compareTo(b.sectionName());
             }
+            if (result == 0) {
+                result = b.sessionType().compareTo(a.sessionType());
+            }
+            if (result == 0) {
+                result = Integer.compare(TeachingDay.indexOf(a.dayOfWeek()),
+                        TeachingDay.indexOf(b.dayOfWeek()));
+            }
+            if (result == 0) {
+                result = a.startTime().compareTo(b.startTime());
+            }
+            return result;
         });
         return options;
     }
@@ -141,21 +136,18 @@ public final class PlacementService {
                     classes.add(slot);
                 }
             }
-            classes.sort(new Comparator<TimetableSlot>() {
-                @Override
-                public int compare(TimetableSlot a, TimetableSlot b) {
-                    boolean aDropped = a.id() == target.id();
-                    boolean bDropped = b.id() == target.id();
-                    if (aDropped != bDropped) {
-                        return aDropped ? -1 : 1;
-                    }
-                    int result = Integer.compare(TeachingDay.indexOf(a.dayOfWeek()),
-                            TeachingDay.indexOf(b.dayOfWeek()));
-                    if (result == 0) {
-                        result = a.startTime().compareTo(b.startTime());
-                    }
-                    return result;
+            classes.sort((a, b) -> {
+                boolean aDropped = a.id() == target.id();
+                boolean bDropped = b.id() == target.id();
+                if (aDropped != bDropped) {
+                    return aDropped ? -1 : 1;
                 }
+                int result = Integer.compare(TeachingDay.indexOf(a.dayOfWeek()),
+                        TeachingDay.indexOf(b.dayOfWeek()));
+                if (result == 0) {
+                    result = a.startTime().compareTo(b.startTime());
+                }
+                return result;
             });
             int count = Math.min(labTheory.sessionsPerWeek(), classes.size());
             for (int i = 0; i < count; i++) {

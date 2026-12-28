@@ -15,7 +15,6 @@ import model.TimetableSlot;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalTime;
-import java.util.Comparator;
 
 public final class PeriodFitService {
     public record Plan(ArrayList<PartChange> parts, int classes, int classesMoved,
@@ -44,37 +43,29 @@ public final class PeriodFitService {
     }
 
     public Plan preview() throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<Plan>() {
-            @Override
-            public Plan run(Connection connection) throws SQLException {
-                return plan(connection, null);
-            }
-        });
+        return runner.read(connection -> plan(connection, null));
     }
 
     public Plan apply() throws SQLException, ValidationException {
-        return runner.write(new TransactionRunner.Work<Plan>() {
-            @Override
-            public Plan run(Connection connection) throws SQLException {
-                intakeDAO.lockAll(connection);
-                ArrayList<Unit> moved = new ArrayList<>();
-                Plan plan = plan(connection, moved);
-                for (PartChange part : plan.parts()) {
-                    partDAO.setDuration(connection, part.labTheoryId(), part.toMinutes());
-                }
-                for (Unit unit : moved) {
-                    for (AdminSlot slot : unit.members) {
-                        slotDAO.park(connection, slot.id());
-                    }
-                }
-                for (Unit unit : moved) {
-                    for (AdminSlot slot : unit.members) {
-                        slotDAO.setTime(connection, slot.id(), TeachingDay.day(unit.day),
-                                unit.start, unit.end);
-                    }
-                }
-                return plan;
+        return runner.write(connection -> {
+            intakeDAO.lockAll(connection);
+            ArrayList<Unit> moved = new ArrayList<>();
+            Plan plan = plan(connection, moved);
+            for (PartChange part : plan.parts()) {
+                partDAO.setDuration(connection, part.labTheoryId(), part.toMinutes());
             }
+            for (Unit unit : moved) {
+                for (AdminSlot slot : unit.members) {
+                    slotDAO.park(connection, slot.id());
+                }
+            }
+            for (Unit unit : moved) {
+                for (AdminSlot slot : unit.members) {
+                    slotDAO.setTime(connection, slot.id(), TeachingDay.day(unit.day),
+                            unit.start, unit.end);
+                }
+            }
+            return plan;
         });
     }
 
@@ -118,20 +109,17 @@ public final class PeriodFitService {
                 toMove.add(unit);
             }
         }
-        toMove.sort(new Comparator<Unit>() {
-            @Override
-            public int compare(Unit a, Unit b) {
-                if (a.minutes != b.minutes) {
-                    return Integer.compare(b.minutes, a.minutes);
-                }
-                if (a.members.size() != b.members.size()) {
-                    return Integer.compare(b.members.size(), a.members.size());
-                }
-                if (a.day != b.day) {
-                    return Integer.compare(a.day, b.day);
-                }
-                return a.start.compareTo(b.start);
+        toMove.sort((a, b) -> {
+            if (a.minutes != b.minutes) {
+                return Integer.compare(b.minutes, a.minutes);
             }
+            if (a.members.size() != b.members.size()) {
+                return Integer.compare(b.members.size(), a.members.size());
+            }
+            if (a.day != b.day) {
+                return Integer.compare(a.day, b.day);
+            }
+            return a.start.compareTo(b.start);
         });
 
         ArrayList<String> moves = new ArrayList<>();
@@ -174,12 +162,7 @@ public final class PeriodFitService {
                     periods.add(p);
                 }
             }
-            periods.sort(new Comparator<Integer>() {
-                @Override
-                public int compare(Integer a, Integer b) {
-                    return Integer.compare(distance(unit.start, a), distance(unit.start, b));
-                }
-            });
+            periods.sort((a, b) -> Integer.compare(distance(unit.start, a), distance(unit.start, b)));
             for (int p : periods) {
                 LocalTime start = ClassPeriods.start(p);
                 LocalTime end = start.plusMinutes(unit.minutes);

@@ -19,6 +19,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
@@ -41,7 +42,7 @@ public final class Theme {
                 BorderFactory.createEmptyBorder(6, 8, 6, 8));
         put("Panel.background", UIUtils.BACKGROUND);
         put("Label.foreground", UIUtils.TEXT);
-        UIManager.put("Label.font", UIUtils.font(13, java.awt.Font.PLAIN));
+        UIManager.put("Label.font", UIUtils.font(13, Font.PLAIN));
         put("TextField.background", UIUtils.SURFACE);
         put("TextField.foreground", UIUtils.TEXT);
         put("TextField.caretForeground", UIUtils.TEXT);
@@ -49,12 +50,12 @@ public final class Theme {
         put("TextField.selectionForeground", UIUtils.TEXT);
         put("TextField.inactiveForeground", UIUtils.MUTED);
         UIManager.put("TextField.border", fieldBorder);
-        UIManager.put("TextField.font", UIUtils.font(13, java.awt.Font.PLAIN));
+        UIManager.put("TextField.font", UIUtils.font(13, Font.PLAIN));
         put("ComboBox.background", UIUtils.SURFACE);
         put("ComboBox.foreground", UIUtils.TEXT);
         put("ComboBox.selectionBackground", UIUtils.PRIMARY);
         put("ComboBox.selectionForeground", UIUtils.TEXT);
-        UIManager.put("ComboBox.font", UIUtils.font(13, java.awt.Font.PLAIN));
+        UIManager.put("ComboBox.font", UIUtils.font(13, Font.PLAIN));
         put("List.background", UIUtils.SURFACE);
         put("List.foreground", UIUtils.TEXT);
         put("List.selectionBackground", UIUtils.PRIMARY);
@@ -86,6 +87,24 @@ public final class Theme {
         UIManager.put("ToolTip.border", BorderFactory.createLineBorder(UIUtils.BORDER));
         put("OptionPane.background", UIUtils.BACKGROUND);
         put("OptionPane.messageForeground", UIUtils.TEXT);
+        put("PasswordField.background", UIUtils.SURFACE);
+        put("PasswordField.foreground", UIUtils.TEXT);
+        put("PasswordField.caretForeground", UIUtils.TEXT);
+        put("PasswordField.selectionBackground", UIUtils.PRIMARY);
+        put("PasswordField.selectionForeground", UIUtils.TEXT);
+        UIManager.put("PasswordField.border", fieldBorder);
+        UIManager.put("PasswordField.font", UIUtils.font(13, Font.PLAIN));
+        put("TextField.disabledBackground", UIUtils.BACKGROUND);
+        put("TextArea.background", UIUtils.SURFACE);
+        put("TextArea.foreground", UIUtils.TEXT);
+        UIManager.put("TextArea.font", UIUtils.font(13, Font.PLAIN));
+        put("CheckBox.background", UIUtils.BACKGROUND);
+        put("CheckBox.foreground", UIUtils.TEXT);
+        UIManager.put("CheckBox.font", UIUtils.font(13, Font.PLAIN));
+        put("ComboBox.disabledBackground", UIUtils.BACKGROUND);
+        put("ComboBox.disabledForeground", UIUtils.MUTED);
+        put("Table.focusCellBackground", UIUtils.SURFACE_LIGHT);
+        UIManager.put("Table.focusCellHighlightBorder", BorderFactory.createEmptyBorder());
     }
 
     private static void put(String key, Color color) {
@@ -110,7 +129,7 @@ public final class Theme {
         combo.setUI(new FlatComboUI());
         combo.setBackground(UIUtils.SURFACE);
         combo.setForeground(UIUtils.TEXT);
-        combo.setFont(UIUtils.font(13, java.awt.Font.PLAIN));
+        combo.setFont(UIUtils.font(13, Font.PLAIN));
         combo.setBorder(BorderFactory.createLineBorder(UIUtils.BORDER, 1, true));
         combo.setFocusable(false);
         combo.setRenderer(new BasicComboBoxRenderer() {

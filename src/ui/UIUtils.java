@@ -7,7 +7,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 public final class UIUtils {
-    // Graphite ramp: the chrome stays neutral so the timetable blocks carry the color.
     public static final Color BACKGROUND = new Color(0x141415);
     public static final Color SURFACE = new Color(0x19191B);
     public static final Color SURFACE_LIGHT = new Color(0x232325);
@@ -32,19 +31,16 @@ public final class UIUtils {
     private UIUtils() {
     }
 
-    // Bold becomes Semibold and italic is dropped, so hierarchy comes from size and color.
     public static Font font(int size, int style) {
         return (style & Font.BOLD) != 0
                 ? new Font("Segoe UI Semibold", Font.PLAIN, size)
                 : new Font("Segoe UI", Font.PLAIN, size);
     }
 
-    // Times and credit hours, set like a printed schedule.
     public static Font mono(int size) {
         return new Font("Consolas", Font.PLAIN, size);
     }
 
-    // "1 course", "3 classes": no more "course(s)".
     public static String count(int n, String noun) {
         return n + " " + (n == 1 ? noun : noun + (noun.endsWith("s") ? "es" : "s"));
     }

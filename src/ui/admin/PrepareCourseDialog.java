@@ -11,8 +11,6 @@ import javax.swing.JComboBox;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 final class PrepareCourseDialog {
     private record IntakeChoice(Intake intake) {
@@ -58,18 +56,8 @@ final class PrepareCourseDialog {
             pickers.add(picker);
         }
         hint.setForeground(ui.UIUtils.MUTED);
-        intake.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                intakeChanged();
-            }
-        });
-        semester.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                updateHint();
-            }
-        });
+        intake.addActionListener(event -> intakeChanged());
+        semester.addActionListener(event -> updateHint());
     }
 
     CourseOffering open() {
@@ -86,12 +74,7 @@ final class PrepareCourseDialog {
                     pickers.get(i));
         }
         form.addWide(hint);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                return save();
-            }
-        });
+        form.onSubmit(() -> save());
         intakeChanged();
         return form.open() ? result : null;
     }

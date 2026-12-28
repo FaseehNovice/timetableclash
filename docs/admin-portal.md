@@ -150,7 +150,7 @@ No foreign key cascades. A delete that would orphan data is refused with the rea
 |---|---|---|
 | Entry | `main`, `ui` | none of its own: `Main` → `TimetablePanel`'s **Admin** button → `AdminPortalLauncher` |
 | Configuration | `config` | `AdminCredentials`, `ConfigurationException` |
-| UI | `ui.admin` | `AdminLoginFrame`, `AdminFrame`, one `…Page` per screen (`SectionsPage` for Sections), `WeeklyGrid`, `IntakeSelector`, `FormDialog`, `AdminDialogs`, `AdminUI`, `AdminTheme`, `BusyIndicator`, `RowTableModel` |
+| UI | `ui.admin` | `AdminLoginFrame`, `AdminFrame`, one `…Page` per screen (`SectionsPage` for Sections), `WeeklyGrid`, `IntakeSelector`, `FormDialog`, `AdminDialogs`, `AdminUI`, `BusyIndicator`, `RowTableModel` |
 | Services | `service.admin` | `AdminAuthService`, `AdminSession`, `AdminPortal` (all services of one session), `TransactionRunner`, `DashboardService`, `TeacherService`, `CourseService`, `AcademicService`, `CurriculumService`, `OfferingService`, `SectionService`, `ScheduleService`, `PeriodFitService`, `ConflictRules`, `Inputs`, `ValidationException`, `AdminErrors` |
 | DAOs | `database` | new: `TeacherDAO`, `ProgramDAO`, `LabTheoryDAO`, `CurriculumDAO`, `OfferingDAO`, `SectionDAO`, `DashboardDAO`; extended: `CourseDAO`, `IntakeDAO`, `TimetableSlotDAO`, `SqlUtil` |
 | Models | `model` | new records: `Teacher`, `TeacherSummary`, `Program`, `ProgramSummary`, `CourseSummary`, `CurriculumEntry`, `CourseOffering`, `TeacherAssignment`, `TeacherCourse`, `OfferingRow`, `AdminSlot`, `SlotRequest`, `FreePeriod`, `DashboardStats`, `Section`, `PartChange`; `ClassPeriods` (the period rule) |

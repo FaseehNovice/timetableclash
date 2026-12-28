@@ -33,8 +33,6 @@ import javax.swing.JTextArea;
 import javax.swing.KeyStroke;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -47,8 +45,6 @@ import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.time.LocalTime;
-import java.util.Comparator;
-import java.util.function.Consumer;
 
 public final class SlotsPage extends AdminPage {
     private static final Color ERROR_TEXT = UIUtils.ERROR_TEXT;
@@ -171,19 +167,9 @@ public final class SlotsPage extends AdminPage {
 
         setBody(buildBody());
 
-        checkTimer = new Timer(200, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                runCheck();
-            }
-        });
+        checkTimer = new Timer(200, event -> runCheck());
         checkTimer.setRepeats(false);
-        dragTimer = new Timer(120, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                runDragCheck();
-            }
-        });
+        dragTimer = new Timer(120, event -> runDragCheck());
         dragTimer.setRepeats(false);
         wire(refresh);
         showHint();
@@ -315,62 +301,33 @@ public final class SlotsPage extends AdminPage {
     }
 
     private void wire(CustomButton refresh) {
-        selector.setListener(new Runnable() {
-            @Override
-            public void run() {
-                loadIntake();
+        selector.setListener(() -> loadIntake());
+        section.addActionListener(event -> {
+            if (!updating) {
+                selectedRow = null;
+                closeEditor();
+                sectionChanged();
             }
         });
-        section.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (!updating) {
-                    selectedRow = null;
-                    closeEditor();
-                    sectionChanged();
-                }
+        courseList.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting() && !updating) {
+                selectedRow = AdminUI.selected(courseList, courseModel);
+                closeEditor();
+                courseChanged();
             }
         });
-        courseList.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                if (!event.getValueIsAdjusting() && !updating) {
-                    selectedRow = AdminUI.selected(courseList, courseModel);
-                    closeEditor();
-                    courseChanged();
-                }
-            }
-        });
-        setUp.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                context.showPage("courses", null);
-            }
-        });
-        ActionListener switchView = new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                boolean week = event.getSource() == weekView;
-                views.show(viewCards, week ? "week" : "list");
-                weekView.setBackground(week ? UIUtils.PRIMARY : UIUtils.SURFACE_LIGHT);
-                listView.setBackground(week ? UIUtils.SURFACE_LIGHT : UIUtils.PRIMARY);
-            }
+        setUp.addActionListener(event -> context.showPage("courses", null));
+        ActionListener switchView = event -> {
+            boolean week = event.getSource() == weekView;
+            views.show(viewCards, week ? "week" : "list");
+            weekView.setBackground(week ? UIUtils.PRIMARY : UIUtils.SURFACE_LIGHT);
+            listView.setBackground(week ? UIUtils.SURFACE_LIGHT : UIUtils.PRIMARY);
         };
         weekView.addActionListener(switchView);
         listView.addActionListener(switchView);
 
-        grid.setClickListener(new Consumer<AdminSlot>() {
-            @Override
-            public void accept(AdminSlot slot) {
-                editSlot(slot, null, null);
-            }
-        });
-        grid.setCellHandler(new WeeklyGrid.CellHandler() {
-            @Override
-            public void clicked(String dayName, LocalTime time) {
-                newClass(dayName, time);
-            }
-        });
+        grid.setClickListener(slot -> editSlot(slot, null, null));
+        grid.setCellHandler(this::newClass);
         grid.setDragHandler(new WeeklyGrid.DragHandler() {
             @Override
             public void dragging(AdminSlot slot, String dayName, LocalTime from, LocalTime to) {
@@ -388,56 +345,32 @@ public final class SlotsPage extends AdminPage {
                 moveByDrag(slot, dayName, from, to);
             }
         });
-        classTable.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                if (!event.getValueIsAdjusting() && !updating) {
-                    AdminSlot slot = AdminUI.selected(classTable, classModel);
-                    if (slot != null) {
-                        editSlot(slot, null, null);
-                    }
+        classTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting() && !updating) {
+                AdminSlot slot = AdminUI.selected(classTable, classModel);
+                if (slot != null) {
+                    editSlot(slot, null, null);
                 }
             }
         });
 
-        ActionListener recheck = new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (!updating && editorOpen) {
-                    updateEnd();
-                    checkTimer.restart();
-                }
+        ActionListener recheck = event -> {
+            if (!updating && editorOpen) {
+                updateEnd();
+                checkTimer.restart();
             }
         };
         part.addActionListener(recheck);
         day.addActionListener(recheck);
         start.addActionListener(recheck);
         combined.addActionListener(recheck);
-        save.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                saveEditor();
-            }
+        save.addActionListener(event -> saveEditor());
+        cancel.addActionListener(event -> {
+            closeEditor();
+            updateView();
         });
-        cancel.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                closeEditor();
-                updateView();
-            }
-        });
-        delete.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                deleteClass();
-            }
-        });
-        refresh.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                refresh();
-            }
-        });
+        delete.addActionListener(event -> deleteClass());
+        refresh.addActionListener(event -> refresh());
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "cancel");
         getActionMap().put("cancel", new AbstractAction() {
             @Override
@@ -469,33 +402,27 @@ public final class SlotsPage extends AdminPage {
 
     @Override
     public void refresh() {
-        run("Loading intakes…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().academics().programs(),
-                        context.portal().academics().intakes()};
+        run("Loading intakes…", () -> {
+            return new Object[] {context.portal().academics().programs(),
+                    context.portal().academics().intakes()};
+        }, value -> {
+            ArrayList<Program> programs = new ArrayList<>();
+            for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
+                programs.add(row.program());
             }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                ArrayList<Program> programs = new ArrayList<>();
-                for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
-                    programs.add(row.program());
-                }
-                selector.setData(programs, (ArrayList<Intake>) value[1]);
-                if (pending instanceof AdminSlot slot) {
-                    selector.select(slot.intakeId(), 0);
-                    pendingEdit = slot;
-                } else if (pending instanceof CourseOffering target) {
-                    selector.select(target.intakeId(), 0);
-                    pendingOffering = target;
-                } else if (pending instanceof Section target) {
-                    selector.select(target.intakeId(), 0);
-                    pendingSection = target.baseName();
-                }
-                pending = null;
-                loadIntake();
+            selector.setData(programs, (ArrayList<Intake>) value[1]);
+            if (pending instanceof AdminSlot slot) {
+                selector.select(slot.intakeId(), 0);
+                pendingEdit = slot;
+            } else if (pending instanceof CourseOffering target) {
+                selector.select(target.intakeId(), 0);
+                pendingOffering = target;
+            } else if (pending instanceof Section target) {
+                selector.select(target.intakeId(), 0);
+                pendingSection = target.baseName();
             }
+            pending = null;
+            loadIntake();
         });
     }
 
@@ -509,33 +436,27 @@ public final class SlotsPage extends AdminPage {
             return;
         }
         int semester = intake.currentSemester();
-        run("Loading timetable…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().offerings().rows(intake.id(), semester),
-                        context.portal().schedule().slotsForIntake(intake.id(), null)};
+        run("Loading timetable…", () -> {
+            return new Object[] {context.portal().offerings().rows(intake.id(), semester),
+                    context.portal().schedule().slotsForIntake(intake.id(), null)};
+        }, value -> {
+            if (request != loadRequest) {
+                return;
             }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                if (request != loadRequest) {
-                    return;
+            rows = (ArrayList<OfferingRow>) value[0];
+            intakeClasses = (ArrayList<AdminSlot>) value[1];
+            int waiting = 0;
+            for (OfferingRow row : rows) {
+                if (!row.offered()) {
+                    waiting++;
                 }
-                rows = (ArrayList<OfferingRow>) value[0];
-                intakeClasses = (ArrayList<AdminSlot>) value[1];
-                int waiting = 0;
-                for (OfferingRow row : rows) {
-                    if (!row.offered()) {
-                        waiting++;
-                    }
-                }
-                notOffered.setText(waiting == 0 ? "All offered" : waiting + " not offered");
-                notOffered.setToolTipText(waiting == 0 ? "Every curriculum course of semester "
-                        + semester + " is offered" : UIUtils.count(waiting, "curriculum course") + " of semester "
-                        + semester + " are not offered to any section yet");
-                setSubtitle(intake.name() + "  ·  semester " + semester);
-                fillSections();
             }
+            notOffered.setText(waiting == 0 ? "All offered" : waiting + " not offered");
+            notOffered.setToolTipText(waiting == 0 ? "Every curriculum course of semester "
+                    + semester + " is offered" : UIUtils.count(waiting, "curriculum course") + " of semester "
+                    + semester + " are not offered to any section yet");
+            setSubtitle(intake.name() + "  ·  semester " + semester);
+            fillSections();
         });
     }
 
@@ -563,12 +484,7 @@ public final class SlotsPage extends AdminPage {
                 }
             }
         }
-        names.sort(new Comparator<String>() {
-            @Override
-            public int compare(String a, String b) {
-                return a.compareToIgnoreCase(b);
-            }
-        });
+        names.sort((a, b) -> a.compareToIgnoreCase(b));
         updating = true;
         section.removeAllItems();
         for (String name : names) {
@@ -601,14 +517,11 @@ public final class SlotsPage extends AdminPage {
                 }
             }
         }
-        list.sort(new Comparator<OfferingRow>() {
-            @Override
-            public int compare(OfferingRow a, OfferingRow b) {
-                int bySection = a.offering().sectionName().compareToIgnoreCase(
-                        b.offering().sectionName());
-                return bySection != 0 ? bySection
-                        : a.offering().courseCode().compareTo(b.offering().courseCode());
-            }
+        list.sort((a, b) -> {
+            int bySection = a.offering().sectionName().compareToIgnoreCase(
+                    b.offering().sectionName());
+            return bySection != 0 ? bySection
+                    : a.offering().courseCode().compareTo(b.offering().courseCode());
         });
         updating = true;
         courseModel.setRows(list);
@@ -1038,44 +951,38 @@ public final class SlotsPage extends AdminPage {
         }
         checkRequest++;
         grid.setProposalChecking(dayName, from, to);
-        run("Moving class…", new Job<DropOutcome>() {
-            @Override
-            public DropOutcome call() throws Exception {
-                ArrayList<String> found = context.portal().schedule().check(request);
-                if (found.isEmpty()) {
-                    return new DropOutcome(context.portal().schedule().save(request), found,
-                            false);
-                }
-                boolean jointOk = context.portal().schedule().check(withCombined(request))
-                        .isEmpty();
-                return new DropOutcome(0, found, jointOk);
+        run("Moving class…", () -> {
+            ArrayList<String> found = context.portal().schedule().check(request);
+            if (found.isEmpty()) {
+                return new DropOutcome(context.portal().schedule().save(request), found,
+                        false);
             }
-        }, new Then<DropOutcome>() {
-            @Override
-            public void accept(DropOutcome outcome) {
-                String where = UIUtils.titleCase(dayName) + " " + UIUtils.timeRange(from, to);
-                String what = slot.courseCode() + " "
-                        + UIUtils.sessionLabel(slot.slot().sessionType()).toLowerCase();
-                if (outcome.savedId() > 0) {
-                    success(what + " moved to " + where + ".");
-                    closeEditor();
-                    loadIntake();
-                    return;
-                }
-                if (outcome.combinedOk() && AdminDialogs.confirm(context.window(),
-                        "Combined class", slot.slot().teacherName() + " already teaches this "
-                                + "part to another section at " + where + ". Teach both "
-                                + "sections together as one combined class?",
-                        "Make combined", false)) {
-                    saveRequest(withCombined(request), what + " moved to " + where
-                            + " as a combined class.");
-                    return;
-                }
-                grid.clearProposal();
-                context.notify(what + " cannot move to " + where + ": "
-                        + outcome.problems().get(0), NotificationComponent.Kind.ERROR);
-                editSlot(slot, dayName, from);
+            boolean jointOk = context.portal().schedule().check(withCombined(request))
+                    .isEmpty();
+            return new DropOutcome(0, found, jointOk);
+        }, outcome -> {
+            String where = UIUtils.titleCase(dayName) + " " + UIUtils.timeRange(from, to);
+            String what = slot.courseCode() + " "
+                    + UIUtils.sessionLabel(slot.slot().sessionType()).toLowerCase();
+            if (outcome.savedId() > 0) {
+                success(what + " moved to " + where + ".");
+                closeEditor();
+                loadIntake();
+                return;
             }
+            if (outcome.combinedOk() && AdminDialogs.confirm(context.window(),
+                    "Combined class", slot.slot().teacherName() + " already teaches this "
+                            + "part to another section at " + where + ". Teach both "
+                            + "sections together as one combined class?",
+                    "Make combined", false)) {
+                saveRequest(withCombined(request), what + " moved to " + where
+                        + " as a combined class.");
+                return;
+            }
+            grid.clearProposal();
+            context.notify(what + " cannot move to " + where + ": "
+                    + outcome.problems().get(0), NotificationComponent.Kind.ERROR);
+            editSlot(slot, dayName, from);
         });
     }
 
@@ -1092,18 +999,10 @@ public final class SlotsPage extends AdminPage {
     }
 
     private void saveRequest(SlotRequest request, String message) {
-        run("Saving class…", new Job<Integer>() {
-            @Override
-            public Integer call() throws Exception {
-                return context.portal().schedule().save(request);
-            }
-        }, new Then<Integer>() {
-            @Override
-            public void accept(Integer slotId) {
-                success(message);
-                closeEditor();
-                loadIntake();
-            }
+        run("Saving class…", () -> context.portal().schedule().save(request), slotId -> {
+            success(message);
+            closeEditor();
+            loadIntake();
         });
     }
 
@@ -1121,19 +1020,13 @@ public final class SlotsPage extends AdminPage {
                 "Delete class", true)) {
             return;
         }
-        run("Deleting class…", new Job<Void>() {
-            @Override
-            public Void call() throws Exception {
-                context.portal().schedule().delete(slot.id());
-                return null;
-            }
-        }, new Then<Void>() {
-            @Override
-            public void accept(Void value) {
-                success(label + " removed from the timetable.");
-                closeEditor();
-                loadIntake();
-            }
+        run("Deleting class…", () -> {
+            context.portal().schedule().delete(slot.id());
+            return null;
+        }, value -> {
+            success(label + " removed from the timetable.");
+            closeEditor();
+            loadIntake();
         });
     }
 

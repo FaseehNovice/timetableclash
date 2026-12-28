@@ -19,8 +19,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -46,20 +44,10 @@ public final class DashboardPage extends AdminPage {
     public DashboardPage(AdminContext context) {
         super(context, "Dashboard", "Current semester of each intake");
         CustomButton refresh = CustomButton.secondary("Refresh");
-        refresh.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                refresh();
-            }
-        });
+        refresh.addActionListener(event -> refresh());
         fit.setToolTipText("Give every course part whole 90-minute periods and move every "
                 + "class onto the periods (09:00, 10:30, 12:00, 13:30, 15:00)");
-        fit.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                fitToPeriods();
-            }
-        });
+        fit.addActionListener(event -> fitToPeriods());
         addAction(fit);
         addAction(refresh);
 
@@ -99,74 +87,63 @@ public final class DashboardPage extends AdminPage {
     }
 
     private void fitToPeriods() {
-        run("Planning…", new Job<PeriodFitService.Plan>() {
-            @Override
-            public PeriodFitService.Plan call() throws Exception {
-                return context.portal().periodFit().preview();
+        run("Planning…", () -> context.portal().periodFit().preview(), plan -> {
+            if (plan.nothingToDo()) {
+                success("Every course part and class already follows the periods.");
+                refresh();
+                return;
             }
-        }, new Then<PeriodFitService.Plan>() {
-            @Override
-            public void accept(PeriodFitService.Plan plan) {
-                if (plan.nothingToDo()) {
-                    success("Every course part and class already follows the periods.");
-                    refresh();
-                    return;
-                }
-                StringBuilder details = new StringBuilder();
-                if (!plan.clashes().isEmpty()) {
-                    details.append("No free period found (placed with a clash, fix by hand):\n");
-                    for (String line : plan.clashes()) {
-                        details.append("  ").append(line).append('\n');
-                    }
-                    details.append('\n');
-                }
-                if (!plan.parts().isEmpty()) {
-                    details.append("Course parts lengthened to whole periods:\n");
-                    for (model.PartChange part : plan.parts()) {
-                        details.append("  ").append(part).append('\n');
-                    }
-                    details.append('\n');
-                }
-                details.append("Classes moved:\n");
-                for (String line : plan.moves()) {
+            StringBuilder details = new StringBuilder();
+            if (!plan.clashes().isEmpty()) {
+                details.append("No free period found (placed with a clash, fix by hand):\n");
+                for (String line : plan.clashes()) {
                     details.append("  ").append(line).append('\n');
                 }
-                javax.swing.JTextArea list = new javax.swing.JTextArea(details.toString());
-                list.setEditable(false);
-                list.setFont(UIUtils.font(12, java.awt.Font.PLAIN));
-                list.setForeground(UIUtils.TEXT);
-                list.setBackground(UIUtils.SURFACE);
-                list.setCaretPosition(0);
-                JComponent scroll = AdminUI.scroll(list);
-                scroll.setPreferredSize(new Dimension(760, 320));
-
-                FormDialog form = new FormDialog(context, "Fit timetable to periods",
-                        "Fit timetable");
-                form.addWide(AdminDialogs.text("Classes run in whole periods of 1 h 30 min "
-                        + "starting at 09:00, 10:30, 12:00, 13:30 and 15:00. This lengthens "
-                        + UIUtils.count(plan.parts().size(), "course part") + " to whole periods and moves "
-                        + plan.classesMoved() + " of " + plan.classes() + " classes to the "
-                        + "nearest period where their section and teacher are free (the same "
-                        + "day when possible). Combined classes move together; classes already "
-                        + "on the periods stay. "
-                        + (plan.clashes().isEmpty() ? "Every class finds a free period."
-                        : UIUtils.count(plan.clashes().size(), "class") + " find no free period and are "
-                        + "listed first.") + " Everything is saved in one step."));
-                form.addWide(scroll);
-                form.onSubmit(new FormDialog.Submit() {
-                    @Override
-                    public String run() throws Exception {
-                        PeriodFitService.Plan done = context.portal().periodFit().apply();
-                        return UIUtils.count(done.classesMoved(), "class") + " moved and " + UIUtils.count(done.parts().size(), "course part")
-                                + " lengthened"
-                                + (done.clashes().isEmpty() ? "." : "; " + done.clashes().size()
-                                + " need a new time (see Timetable Slots).");
-                    }
-                });
-                if (form.open()) {
-                    success(form.resultMessage());
-                    refresh();
+                details.append('\n');
+            }
+            if (!plan.parts().isEmpty()) {
+                details.append("Course parts lengthened to whole periods:\n");
+                for (model.PartChange part : plan.parts()) {
+                    details.append("  ").append(part).append('\n');
                 }
+                details.append('\n');
+            }
+            details.append("Classes moved:\n");
+            for (String line : plan.moves()) {
+                details.append("  ").append(line).append('\n');
+            }
+            javax.swing.JTextArea list = new javax.swing.JTextArea(details.toString());
+            list.setEditable(false);
+            list.setFont(UIUtils.font(12, java.awt.Font.PLAIN));
+            list.setForeground(UIUtils.TEXT);
+            list.setBackground(UIUtils.SURFACE);
+            list.setCaretPosition(0);
+            JComponent scroll = AdminUI.scroll(list);
+            scroll.setPreferredSize(new Dimension(760, 320));
+
+            FormDialog form = new FormDialog(context, "Fit timetable to periods",
+                    "Fit timetable");
+            form.addWide(AdminDialogs.text("Classes run in whole periods of 1 h 30 min "
+                    + "starting at 09:00, 10:30, 12:00, 13:30 and 15:00. This lengthens "
+                    + UIUtils.count(plan.parts().size(), "course part") + " to whole periods and moves "
+                    + plan.classesMoved() + " of " + plan.classes() + " classes to the "
+                    + "nearest period where their section and teacher are free (the same "
+                    + "day when possible). Combined classes move together; classes already "
+                    + "on the periods stay. "
+                    + (plan.clashes().isEmpty() ? "Every class finds a free period."
+                    : UIUtils.count(plan.clashes().size(), "class") + " find no free period and are "
+                    + "listed first.") + " Everything is saved in one step."));
+            form.addWide(scroll);
+            form.onSubmit(() -> {
+                PeriodFitService.Plan done = context.portal().periodFit().apply();
+                return UIUtils.count(done.classesMoved(), "class") + " moved and " + UIUtils.count(done.parts().size(), "course part")
+                        + " lengthened"
+                        + (done.clashes().isEmpty() ? "." : "; " + done.clashes().size()
+                        + " need a new time (see Timetable Slots).");
+            });
+            if (form.open()) {
+                success(form.resultMessage());
+                refresh();
             }
         });
     }
@@ -213,47 +190,41 @@ public final class DashboardPage extends AdminPage {
 
     @Override
     public void refresh() {
-        run("Loading dashboard…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {
-                        context.portal().dashboard().stats(),
-                        context.portal().dashboard().withoutTeacher(),
-                        context.portal().dashboard().withoutClasses(),
-                        context.portal().periodFit().preview()};
-            }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                DashboardStats s = (DashboardStats) value[0];
-                ArrayList<Figure> rows = new ArrayList<>();
-                rows.add(new Figure("Teachers", "teachers", false, s.teachers()));
-                rows.add(new Figure("Courses", "courses", false, s.courses()));
-                rows.add(new Figure("Programs", "programs", false, s.programs()));
-                rows.add(new Figure("Intakes", "programs", false, s.intakes()));
-                rows.add(new Figure("Active course offerings", "offerings", false,
-                        s.activeOfferings()));
-                rows.add(new Figure("Scheduled classes", "slots", false, s.scheduledClasses()));
-                rows.add(new Figure("Offerings without a teacher", "offerings", true,
-                        s.offeringsWithoutTeacher()));
-                rows.add(new Figure("Offerings without classes", "slots", true,
-                        s.offeringsWithoutSlots()));
-                rows.add(new Figure("Curriculum courses not offered", "offerings", true,
-                        s.curriculumCoursesNotOffered()));
-                fitPlan = (PeriodFitService.Plan) value[3];
-                rows.add(new Figure("Classes off the 90-minute periods", "slots", true,
-                        fitPlan.classesMoved()));
-                rows.add(new Figure("Course parts not in whole periods", "courses", true,
-                        fitPlan.parts().size()));
-                updateGuarded();
-                figureModel.setRows(rows);
-                ArrayList<CourseOffering> noTeacher = (ArrayList<CourseOffering>) value[1];
-                ArrayList<CourseOffering> noClasses = (ArrayList<CourseOffering>) value[2];
-                noTeacherModel.setRows(noTeacher);
-                noClassesModel.setRows(noClasses);
-                setSubtitle("Current semester of each intake  ·  updated "
-                        + java.time.LocalTime.now().withNano(0));
-            }
+        run("Loading dashboard…", () -> {
+            return new Object[] {
+                    context.portal().dashboard().stats(),
+                    context.portal().dashboard().withoutTeacher(),
+                    context.portal().dashboard().withoutClasses(),
+                    context.portal().periodFit().preview()};
+        }, value -> {
+            DashboardStats s = (DashboardStats) value[0];
+            ArrayList<Figure> rows = new ArrayList<>();
+            rows.add(new Figure("Teachers", "teachers", false, s.teachers()));
+            rows.add(new Figure("Courses", "courses", false, s.courses()));
+            rows.add(new Figure("Programs", "programs", false, s.programs()));
+            rows.add(new Figure("Intakes", "programs", false, s.intakes()));
+            rows.add(new Figure("Active course offerings", "offerings", false,
+                    s.activeOfferings()));
+            rows.add(new Figure("Scheduled classes", "slots", false, s.scheduledClasses()));
+            rows.add(new Figure("Offerings without a teacher", "offerings", true,
+                    s.offeringsWithoutTeacher()));
+            rows.add(new Figure("Offerings without classes", "slots", true,
+                    s.offeringsWithoutSlots()));
+            rows.add(new Figure("Curriculum courses not offered", "offerings", true,
+                    s.curriculumCoursesNotOffered()));
+            fitPlan = (PeriodFitService.Plan) value[3];
+            rows.add(new Figure("Classes off the 90-minute periods", "slots", true,
+                    fitPlan.classesMoved()));
+            rows.add(new Figure("Course parts not in whole periods", "courses", true,
+                    fitPlan.parts().size()));
+            updateGuarded();
+            figureModel.setRows(rows);
+            ArrayList<CourseOffering> noTeacher = (ArrayList<CourseOffering>) value[1];
+            ArrayList<CourseOffering> noClasses = (ArrayList<CourseOffering>) value[2];
+            noTeacherModel.setRows(noTeacher);
+            noClassesModel.setRows(noClasses);
+            setSubtitle("Current semester of each intake  ·  updated "
+                    + java.time.LocalTime.now().withNano(0));
         });
     }
 

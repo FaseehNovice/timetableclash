@@ -39,82 +39,57 @@ public final class ScheduleService {
 
     public ArrayList<AdminSlot> slotsForIntake(int intakeId, String section)
             throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<AdminSlot>>() {
-            @Override
-            public ArrayList<AdminSlot> run(Connection connection) throws SQLException {
-                return slotDAO.findForIntake(connection, intakeId, section);
-            }
-        });
+        return runner.read(connection -> slotDAO.findForIntake(connection, intakeId, section));
     }
 
     public ArrayList<AdminSlot> slotsForOffering(int offeringId)
             throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<AdminSlot>>() {
-            @Override
-            public ArrayList<AdminSlot> run(Connection connection)
-                    throws SQLException, ValidationException {
-                CourseOffering offering = offeringDAO.findOne(connection, offeringId, false);
-                if (offering == null) {
-                    throw new ValidationException("This offering no longer exists.");
-                }
-                return slotDAO.findForOffering(connection, offering.intakeId(),
-                        offering.sectionName(), offering.courseId());
+        return runner.read(connection -> {
+            CourseOffering offering = offeringDAO.findOne(connection, offeringId, false);
+            if (offering == null) {
+                throw new ValidationException("This offering no longer exists.");
             }
+            return slotDAO.findForOffering(connection, offering.intakeId(),
+                    offering.sectionName(), offering.courseId());
         });
     }
 
     public ArrayList<AdminSlot> slotsForTeacher(int teacherId)
             throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<AdminSlot>>() {
-            @Override
-            public ArrayList<AdminSlot> run(Connection connection) throws SQLException {
-                return slotDAO.findForTeacher(connection, teacherId);
-            }
-        });
+        return runner.read(connection -> slotDAO.findForTeacher(connection, teacherId));
     }
 
     public ArrayList<String> check(SlotRequest request) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<String>>() {
-            @Override
-            public ArrayList<String> run(Connection connection) throws SQLException {
-                return problems(connection, request, false);
-            }
-        });
+        return runner.read(connection -> problems(connection, request, false));
     }
 
     public int save(SlotRequest request) throws SQLException, ValidationException {
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                ArrayList<String> problems = problems(connection, request, true);
-                if (!problems.isEmpty()) {
-                    throw ValidationException.of(problems);
-                }
-                CourseOffering offering = offeringDAO.findOne(connection, request.offeringId(),
-                        false);
-                if (request.slotId() == 0) {
-                    return slotDAO.insert(connection, request.labTheoryId(), request.teacherId(),
-                            offering.intakeId(), offering.sectionName(), request.dayOfWeek(),
-                            request.startTime(), request.endTime());
-                }
-                slotDAO.update(connection, request.slotId(), request.labTheoryId(),
-                        request.teacherId(), offering.intakeId(), offering.sectionName(),
-                        request.dayOfWeek(), request.startTime(), request.endTime());
-                return request.slotId();
+        return runner.write(connection -> {
+            ArrayList<String> problems = problems(connection, request, true);
+            if (!problems.isEmpty()) {
+                throw ValidationException.of(problems);
             }
+            CourseOffering offering = offeringDAO.findOne(connection, request.offeringId(),
+                    false);
+            if (request.slotId() == 0) {
+                return slotDAO.insert(connection, request.labTheoryId(), request.teacherId(),
+                        offering.intakeId(), offering.sectionName(), request.dayOfWeek(),
+                        request.startTime(), request.endTime());
+            }
+            slotDAO.update(connection, request.slotId(), request.labTheoryId(),
+                    request.teacherId(), offering.intakeId(), offering.sectionName(),
+                    request.dayOfWeek(), request.startTime(), request.endTime());
+            return request.slotId();
         });
     }
 
     public void delete(int slotId) throws SQLException, ValidationException {
-        runner.write(new TransactionRunner.Work<Void>() {
-            @Override
-            public Void run(Connection connection) throws SQLException, ValidationException {
-                if (slotDAO.find(connection, slotId, true) == null) {
-                    throw new ValidationException("This class is no longer in the timetable.");
-                }
-                slotDAO.delete(connection, slotId);
-                return null;
+        runner.write(connection -> {
+            if (slotDAO.find(connection, slotId, true) == null) {
+                throw new ValidationException("This class is no longer in the timetable.");
             }
+            slotDAO.delete(connection, slotId);
+            return null;
         });
     }
 

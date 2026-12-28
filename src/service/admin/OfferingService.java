@@ -39,80 +39,62 @@ public final class OfferingService {
 
     public ArrayList<OfferingRow> rows(int intakeId, int semester)
             throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<OfferingRow>>() {
-            @Override
-            public ArrayList<OfferingRow> run(Connection connection) throws SQLException {
-                ArrayList<CurriculumEntry> entries =
-                        curriculumDAO.find(connection, intakeId, semester);
-                ArrayList<CourseOffering> offerings =
-                        offeringDAO.find(connection, intakeId, semester);
-                ArrayList<TeacherAssignment> assignments =
-                        offeringDAO.findAssignments(connection, intakeId, semester);
-                HashMap<Integer, Integer> slotCounts =
-                        offeringDAO.countSlotsPerOffering(connection, intakeId);
-                ArrayList<Integer> courseIds = new ArrayList<>();
-                for (CurriculumEntry entry : entries) {
-                    courseIds.add(entry.course().id());
-                }
-                HashMap<Integer, ArrayList<LabTheory>> partsByCourse = new HashMap<>();
-                for (LabTheory part : courseDAO.findLabTheory(connection, courseIds)) {
-                    listFor(partsByCourse, part.courseId()).add(part);
-                }
-                ArrayList<OfferingRow> rows = new ArrayList<>();
-                for (CurriculumEntry entry : entries) {
-                    ArrayList<LabTheory> parts = partsByCourse.getOrDefault(
-                            entry.course().id(), new ArrayList<>());
-                    boolean any = false;
-                    for (CourseOffering offering : offerings) {
-                        if (offering.courseId() != entry.course().id()) {
-                            continue;
-                        }
-                        any = true;
-                        ArrayList<TeacherAssignment> own = new ArrayList<>();
-                        for (TeacherAssignment assignment : assignments) {
-                            if (assignment.offeringId() == offering.id()) {
-                                own.add(assignment);
-                            }
-                        }
-                        rows.add(new OfferingRow(entry, offering, parts, own,
-                                slotCounts.getOrDefault(offering.id(), 0)));
-                    }
-                    if (!any) {
-                        rows.add(new OfferingRow(entry, null, parts, new ArrayList<>(), 0));
-                    }
-                }
-                return rows;
+        return runner.read(connection -> {
+            ArrayList<CurriculumEntry> entries =
+                    curriculumDAO.find(connection, intakeId, semester);
+            ArrayList<CourseOffering> offerings =
+                    offeringDAO.find(connection, intakeId, semester);
+            ArrayList<TeacherAssignment> assignments =
+                    offeringDAO.findAssignments(connection, intakeId, semester);
+            HashMap<Integer, Integer> slotCounts =
+                    offeringDAO.countSlotsPerOffering(connection, intakeId);
+            ArrayList<Integer> courseIds = new ArrayList<>();
+            for (CurriculumEntry entry : entries) {
+                courseIds.add(entry.course().id());
             }
+            HashMap<Integer, ArrayList<LabTheory>> partsByCourse = new HashMap<>();
+            for (LabTheory part : courseDAO.findLabTheory(connection, courseIds)) {
+                listFor(partsByCourse, part.courseId()).add(part);
+            }
+            ArrayList<OfferingRow> rows = new ArrayList<>();
+            for (CurriculumEntry entry : entries) {
+                ArrayList<LabTheory> parts = partsByCourse.getOrDefault(
+                        entry.course().id(), new ArrayList<>());
+                boolean any = false;
+                for (CourseOffering offering : offerings) {
+                    if (offering.courseId() != entry.course().id()) {
+                        continue;
+                    }
+                    any = true;
+                    ArrayList<TeacherAssignment> own = new ArrayList<>();
+                    for (TeacherAssignment assignment : assignments) {
+                        if (assignment.offeringId() == offering.id()) {
+                            own.add(assignment);
+                        }
+                    }
+                    rows.add(new OfferingRow(entry, offering, parts, own,
+                            slotCounts.getOrDefault(offering.id(), 0)));
+                }
+                if (!any) {
+                    rows.add(new OfferingRow(entry, null, parts, new ArrayList<>(), 0));
+                }
+            }
+            return rows;
         });
     }
 
     public ArrayList<CourseOffering> offerings(int intakeId, int semester)
             throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<CourseOffering>>() {
-            @Override
-            public ArrayList<CourseOffering> run(Connection connection) throws SQLException {
-                return offeringDAO.find(connection, intakeId, semester);
-            }
-        });
+        return runner.read(connection -> offeringDAO.find(connection, intakeId, semester));
     }
 
     public ArrayList<TeacherAssignment> assignments(int offeringId)
             throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<TeacherAssignment>>() {
-            @Override
-            public ArrayList<TeacherAssignment> run(Connection connection) throws SQLException {
-                return offeringDAO.findAssignmentsOf(connection, offeringId);
-            }
-        });
+        return runner.read(connection -> offeringDAO.findAssignmentsOf(connection, offeringId));
     }
 
     public ArrayList<String> sections(int intakeId) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<String>>() {
-            @Override
-            public ArrayList<String> run(Connection connection) throws SQLException {
-                return sectionDAO.names(connection, intakeId);
-            }
-        });
+        return runner.read(connection -> sectionDAO.names(connection, intakeId));
     }
 
     public int offer(int intakeId, int courseId, String sectionText)
@@ -221,58 +203,49 @@ public final class OfferingService {
     public void renameSection(int offeringId, String sectionText)
             throws SQLException, ValidationException {
         String section = validSection(sectionText);
-        runner.write(new TransactionRunner.Work<Void>() {
-            @Override
-            public Void run(Connection connection) throws SQLException, ValidationException {
-                CourseOffering offering = lockOffering(connection, offeringId);
-                if (slotDAO.countForOffering(connection, offering.intakeId(),
-                        offering.sectionName(), offering.courseId()) > 0) {
-                    throw new ValidationException("This offering already has classes in the "
-                            + "timetable, so its section cannot be renamed.");
-                }
-                if (offeringDAO.exists(connection, offering.intakeId(), offering.courseId(),
-                        section, offeringId)) {
-                    throw new ValidationException(offering.courseCode() + " is already "
-                            + "offered to " + section + ".");
-                }
-                ensureSection(connection, offering.intakeId(), section);
-                offeringDAO.updateSection(connection, offeringId, section);
-                return null;
+        runner.write(connection -> {
+            CourseOffering offering = lockOffering(connection, offeringId);
+            if (slotDAO.countForOffering(connection, offering.intakeId(),
+                    offering.sectionName(), offering.courseId()) > 0) {
+                throw new ValidationException("This offering already has classes in the "
+                        + "timetable, so its section cannot be renamed.");
             }
+            if (offeringDAO.exists(connection, offering.intakeId(), offering.courseId(),
+                    section, offeringId)) {
+                throw new ValidationException(offering.courseCode() + " is already "
+                        + "offered to " + section + ".");
+            }
+            ensureSection(connection, offering.intakeId(), section);
+            offeringDAO.updateSection(connection, offeringId, section);
+            return null;
         });
     }
 
     public int withdraw(int offeringId, boolean removeClasses)
             throws SQLException, ValidationException {
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                CourseOffering offering = lockOffering(connection, offeringId);
-                int classes = slotDAO.countForOffering(connection, offering.intakeId(),
-                        offering.sectionName(), offering.courseId());
-                if (classes > 0 && !removeClasses) {
-                    throw new ValidationException(offering.label() + " has " + classes
-                            + " class(es) in the timetable.");
-                }
-                int removed = slotDAO.deleteForOffering(connection, offering.intakeId(),
-                        offering.sectionName(), offering.courseId());
-                offeringDAO.delete(connection, offeringId);
-                return removed;
+        return runner.write(connection -> {
+            CourseOffering offering = lockOffering(connection, offeringId);
+            int classes = slotDAO.countForOffering(connection, offering.intakeId(),
+                    offering.sectionName(), offering.courseId());
+            if (classes > 0 && !removeClasses) {
+                throw new ValidationException(offering.label() + " has " + classes
+                        + " class(es) in the timetable.");
             }
+            int removed = slotDAO.deleteForOffering(connection, offering.intakeId(),
+                    offering.sectionName(), offering.courseId());
+            offeringDAO.delete(connection, offeringId);
+            return removed;
         });
     }
 
     public int scheduledClasses(int offeringId) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                CourseOffering offering = offeringDAO.findOne(connection, offeringId, false);
-                if (offering == null) {
-                    throw new ValidationException("This offering no longer exists.");
-                }
-                return slotDAO.countForOffering(connection, offering.intakeId(),
-                        offering.sectionName(), offering.courseId());
+        return runner.read(connection -> {
+            CourseOffering offering = offeringDAO.findOne(connection, offeringId, false);
+            if (offering == null) {
+                throw new ValidationException("This offering no longer exists.");
             }
+            return slotDAO.countForOffering(connection, offering.intakeId(),
+                    offering.sectionName(), offering.courseId());
         });
     }
 
@@ -281,43 +254,35 @@ public final class OfferingService {
         return saveAssignments(offeringId, new int[] {labTheoryId}, new int[] {teacherId});
     }
 
-    public void unassign(int offeringId, int labTheoryId)
-            throws SQLException, ValidationException {
-        saveAssignments(offeringId, new int[] {labTheoryId}, new int[] {0});
-    }
-
     public int saveAssignments(int offeringId, int[] labTheoryIds, int[] teacherIds)
             throws SQLException, ValidationException {
         if (labTheoryIds.length != teacherIds.length) {
             throw new IllegalArgumentException("One teacher per part.");
         }
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                CourseOffering unlocked = offeringDAO.findOne(connection, offeringId, false);
-                if (unlocked == null) {
-                    throw new ValidationException("This offering no longer exists.");
-                }
-                intakeDAO.find(connection, unlocked.intakeId(), true);
-                int[] sorted = teacherIds.clone();
-                datastructures.ArrayUtil.sort(sorted);
-                for (int id : sorted) {
-                    if (id > 0) {
-                        teacherDAO.find(connection, id, true);
-                    }
-                }
-                CourseOffering offering = lockOffering(connection, offeringId);
-                int moved = 0;
-                for (int i = 0; i < labTheoryIds.length; i++) {
-                    if (teacherIds[i] == 0) {
-                        removeAssignment(connection, offering, labTheoryIds[i]);
-                    } else {
-                        moved += setAssignment(connection, offering, labTheoryIds[i],
-                                teacherIds[i]);
-                    }
-                }
-                return moved;
+        return runner.write(connection -> {
+            CourseOffering unlocked = offeringDAO.findOne(connection, offeringId, false);
+            if (unlocked == null) {
+                throw new ValidationException("This offering no longer exists.");
             }
+            intakeDAO.find(connection, unlocked.intakeId(), true);
+            int[] sorted = teacherIds.clone();
+            datastructures.ArrayUtil.sort(sorted);
+            for (int id : sorted) {
+                if (id > 0) {
+                    teacherDAO.find(connection, id, true);
+                }
+            }
+            CourseOffering offering = lockOffering(connection, offeringId);
+            int moved = 0;
+            for (int i = 0; i < labTheoryIds.length; i++) {
+                if (teacherIds[i] == 0) {
+                    removeAssignment(connection, offering, labTheoryIds[i]);
+                } else {
+                    moved += setAssignment(connection, offering, labTheoryIds[i],
+                            teacherIds[i]);
+                }
+            }
+            return moved;
         });
     }
 

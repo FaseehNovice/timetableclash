@@ -14,11 +14,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -99,12 +96,9 @@ public final class TeachersPage extends AdminPage {
         body.add(AdminUI.card(detail, 14));
         setBody(body);
 
-        table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                if (!event.getValueIsAdjusting()) {
-                    showDetails();
-                }
+        table.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                showDetails();
             }
         });
         table.addMouseListener(new MouseAdapter() {
@@ -125,20 +119,17 @@ public final class TeachersPage extends AdminPage {
     }
 
     private ActionListener listener(int action) {
-        return new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                switch (action) {
-                    case 0 -> addTeacher();
-                    case 1 -> editTeacher();
-                    case 2 -> deleteTeacher();
-                    case 3 -> reassignTeacher();
-                    case 4 -> refresh();
-                    default -> {
-                        TeacherSummary row = selected();
-                        if (row != null) {
-                            context.showPage("teacher-timetable", row.teacher().id());
-                        }
+        return event -> {
+            switch (action) {
+                case 0 -> addTeacher();
+                case 1 -> editTeacher();
+                case 2 -> deleteTeacher();
+                case 3 -> reassignTeacher();
+                case 4 -> refresh();
+                default -> {
+                    TeacherSummary row = selected();
+                    if (row != null) {
+                        context.showPage("teacher-timetable", row.teacher().id());
                     }
                 }
             }
@@ -161,21 +152,13 @@ public final class TeachersPage extends AdminPage {
     @Override
     public void refresh() {
         Integer keep = selected() == null ? null : selected().teacher().id();
-        run("Loading teachers…", new Job<ArrayList<TeacherSummary>>() {
-            @Override
-            public ArrayList<TeacherSummary> call() throws Exception {
-                return context.portal().teachers().summaries();
+        run("Loading teachers…", () -> context.portal().teachers().summaries(), rows -> {
+            model.setRows(rows);
+            setSubtitle(UIUtils.count(rows.size(), "teacher"));
+            if (keep != null) {
+                select(keep);
             }
-        }, new Then<ArrayList<TeacherSummary>>() {
-            @Override
-            public void accept(ArrayList<TeacherSummary> rows) {
-                model.setRows(rows);
-                setSubtitle(UIUtils.count(rows.size(), "teacher"));
-                if (keep != null) {
-                    select(keep);
-                }
-                showDetails();
-            }
+            showDetails();
         });
     }
 
@@ -205,17 +188,9 @@ public final class TeachersPage extends AdminPage {
         detailInfo.setText(UIUtils.count(row.assignedCourses(), "course part")
                 + "  ·  " + UIUtils.count(row.weeklyClasses(), "weekly class")
                 + (teacher.isPlaceholder() ? "  ·  placeholder for unassigned classes" : ""));
-        run("Loading assigned courses…", new Job<ArrayList<TeacherCourse>>() {
-            @Override
-            public ArrayList<TeacherCourse> call() throws Exception {
-                return context.portal().teachers().courses(teacher.id());
-            }
-        }, new Then<ArrayList<TeacherCourse>>() {
-            @Override
-            public void accept(ArrayList<TeacherCourse> rows) {
-                if (request == detailRequest) {
-                    courseModel.setRows(rows);
-                }
+        run("Loading assigned courses…", () -> context.portal().teachers().courses(teacher.id()), rows -> {
+            if (request == detailRequest) {
+                courseModel.setRows(rows);
             }
         });
     }
@@ -224,12 +199,9 @@ public final class TeachersPage extends AdminPage {
         JTextField name = AdminUI.field(24);
         FormDialog form = new FormDialog(context, "Add teacher", "Add teacher");
         form.addField("Teacher name", name);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                context.portal().teachers().create(name.getText());
-                return "Teacher " + name.getText().trim() + " added.";
-            }
+        form.onSubmit(() -> {
+            context.portal().teachers().create(name.getText());
+            return "Teacher " + name.getText().trim() + " added.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -246,12 +218,9 @@ public final class TeachersPage extends AdminPage {
         name.setText(row.teacher().name());
         FormDialog form = new FormDialog(context, "Edit teacher", "Save changes");
         form.addField("Teacher name", name);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                context.portal().teachers().rename(row.teacher().id(), name.getText());
-                return "Teacher saved.";
-            }
+        form.onSubmit(() -> {
+            context.portal().teachers().rename(row.teacher().id(), name.getText());
+            return "Teacher saved.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -277,18 +246,12 @@ public final class TeachersPage extends AdminPage {
                         + "This cannot be undone.", "Delete", true)) {
             return;
         }
-        run("Deleting teacher…", new Job<Void>() {
-            @Override
-            public Void call() throws Exception {
-                context.portal().teachers().delete(row.teacher().id());
-                return null;
-            }
-        }, new Then<Void>() {
-            @Override
-            public void accept(Void value) {
-                success(row.teacher().name() + " deleted.");
-                refresh();
-            }
+        run("Deleting teacher…", () -> {
+            context.portal().teachers().delete(row.teacher().id());
+            return null;
+        }, value -> {
+            success(row.teacher().name() + " deleted.");
+            refresh();
         });
     }
 
@@ -310,16 +273,13 @@ public final class TeachersPage extends AdminPage {
                 + UIUtils.count(row.weeklyClasses(), "class") + ") moves to the teacher you choose. The "
                 + "change is refused if the new teacher is busy at any of those times."));
         form.addField("New teacher", target);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                Teacher to = (Teacher) target.getSelectedItem();
-                if (to == null) {
-                    throw new service.admin.ValidationException("Choose a teacher.");
-                }
-                int moved = context.portal().teachers().reassignAll(row.teacher().id(), to.id());
-                return UIUtils.count(moved, "class") + " and all assignments moved to " + to.name() + ".";
+        form.onSubmit(() -> {
+            Teacher to = (Teacher) target.getSelectedItem();
+            if (to == null) {
+                throw new service.admin.ValidationException("Choose a teacher.");
             }
+            int moved = context.portal().teachers().reassignAll(row.teacher().id(), to.id());
+            return UIUtils.count(moved, "class") + " and all assignments moved to " + to.name() + ".";
         });
         if (form.open()) {
             success(form.resultMessage());

@@ -29,16 +29,12 @@ public final class AdminPortalLauncher {
             return false;
         }
         DatabaseConnection database = new DatabaseConnection(DatabaseConfig.load());
-        AdminTheme.apply();
         DriverManager.setLoginTimeout(8);
         open = true;
-        new AdminLoginFrame(database, new AdminAuthService(), new Runnable() {
-            @Override
-            public void run() {
-                open = false;
-                if (onClosed != null) {
-                    onClosed.run();
-                }
+        new AdminLoginFrame(database, new AdminAuthService(), () -> {
+            open = false;
+            if (onClosed != null) {
+                onClosed.run();
             }
         }).setVisible(true);
         return true;

@@ -9,8 +9,6 @@ import javax.swing.JComboBox;
 import javax.swing.JPanel;
 import java.awt.Dimension;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public final class IntakeSelector extends JPanel {
     private final JComboBox<Program> program = AdminUI.combo();
@@ -71,30 +69,21 @@ public final class IntakeSelector extends JPanel {
             }
         });
 
-        program.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (!updating) {
-                    fillIntakes(null);
-                    changed();
-                }
+        program.addActionListener(event -> {
+            if (!updating) {
+                fillIntakes(null);
+                changed();
             }
         });
-        intake.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (!updating) {
-                    fillSemesters(0);
-                    changed();
-                }
+        intake.addActionListener(event -> {
+            if (!updating) {
+                fillSemesters(0);
+                changed();
             }
         });
-        semester.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (!updating) {
-                    changed();
-                }
+        semester.addActionListener(event -> {
+            if (!updating) {
+                changed();
             }
         });
     }

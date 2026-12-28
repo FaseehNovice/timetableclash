@@ -38,7 +38,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.time.LocalTime;
-import java.util.Comparator;
 import java.util.function.Supplier;
 
 public final class TimetableGrid extends JComponent {
@@ -76,19 +75,11 @@ public final class TimetableGrid extends JComponent {
     public TimetableGrid() {
         setOpaque(true);
         new DropTarget(this, DnDConstants.ACTION_COPY_OR_MOVE, new DropListener(), true);
-        Supplier<String> payload = new Supplier<String>() {
-            @Override
-            public String get() {
-                return pressedItem == null ? null : DragPayload.session(pressedItem).encode();
-            }
-        };
-        Runnable dragFinished = new Runnable() {
-            @Override
-            public void run() {
-                draggedItem = null;
-                pressedItem = null;
-                repaint();
-            }
+        Supplier<String> payload = () -> pressedItem == null ? null : DragPayload.session(pressedItem).encode();
+        Runnable dragFinished = () -> {
+            draggedItem = null;
+            pressedItem = null;
+            repaint();
         };
         exportHandler = new PayloadTransferHandler(payload, TransferHandler.MOVE, dragFinished);
         setTransferHandler(exportHandler);
@@ -215,12 +206,7 @@ public final class TimetableGrid extends JComponent {
                     dayItems.add(item);
                 }
             }
-            dayItems.sort(new Comparator<TimetableItem>() {
-                @Override
-                public int compare(TimetableItem a, TimetableItem b) {
-                    return a.slot().startTime().compareTo(b.slot().startTime());
-                }
-            });
+            dayItems.sort((a, b) -> a.slot().startTime().compareTo(b.slot().startTime()));
             int index = 0;
             while (index < dayItems.size()) {
                 ArrayList<TimetableItem> cluster = new ArrayList<>();
@@ -323,20 +309,17 @@ public final class TimetableGrid extends JComponent {
         if (under.isEmpty()) {
             return null;
         }
-        under.sort(new Comparator<TimetableSlot>() {
-            @Override
-            public int compare(TimetableSlot a, TimetableSlot b) {
-                int result = Boolean.compare(otherPart(a), otherPart(b));
-                if (result == 0) {
-                    result = Boolean.compare(placed.contains(a.id()), placed.contains(b.id()));
-                }
-                if (result == 0) {
-                    result = Integer.compare(
-                            Math.abs(TeachingDay.minutesBetween(a.startTime(), time)),
-                            Math.abs(TeachingDay.minutesBetween(b.startTime(), time)));
-                }
-                return result;
+        under.sort((a, b) -> {
+            int result = Boolean.compare(otherPart(a), otherPart(b));
+            if (result == 0) {
+                result = Boolean.compare(placed.contains(a.id()), placed.contains(b.id()));
             }
+            if (result == 0) {
+                result = Integer.compare(
+                        Math.abs(TeachingDay.minutesBetween(a.startTime(), time)),
+                        Math.abs(TeachingDay.minutesBetween(b.startTime(), time)));
+            }
+            return result;
         });
         return under.get(0);
     }

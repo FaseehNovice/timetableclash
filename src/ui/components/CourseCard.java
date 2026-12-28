@@ -18,7 +18,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 public final class CourseCard extends JComponent {
     private static final int HANDLE_WIDTH = 30;
@@ -26,25 +25,18 @@ public final class CourseCard extends JComponent {
 
     private final Course course;
     private final PayloadTransferHandler transferHandler;
-    private String teacher;
     private boolean selected;
     private boolean hover;
     private boolean handleHover;
     private Point pressPoint;
     private boolean pressOnHandle;
 
-    public CourseCard(Course course, String teacher, Consumer<CourseCard> onToggle) {
+    public CourseCard(Course course, Consumer<CourseCard> onToggle) {
         this.course = course;
-        this.teacher = teacher;
         setOpaque(false);
-        updateToolTip();
+        setToolTipText(course.title() + "  ·  " + course.creditHours() + " CH");
         setFont(UIUtils.font(13, java.awt.Font.PLAIN));
-        transferHandler = new PayloadTransferHandler(new Supplier<String>() {
-            @Override
-            public String get() {
-                return DragPayload.course(course.id()).encode();
-            }
-        }, TransferHandler.COPY, null);
+        transferHandler = new PayloadTransferHandler(() -> DragPayload.course(course.id()).encode(), TransferHandler.COPY, null);
         setTransferHandler(transferHandler);
 
         MouseAdapter mouse = new MouseAdapter() {
@@ -120,18 +112,6 @@ public final class CourseCard extends JComponent {
         }
     }
 
-    public void setTeacher(String value) {
-        if (value != null && !value.equals(teacher)) {
-            teacher = value;
-            updateToolTip();
-            repaint();
-        }
-    }
-
-    private void updateToolTip() {
-        setToolTipText(course.title() + "  ·  " + course.creditHours() + " CH  ·  " + teacher);
-    }
-
     private boolean onHandle(Point point) {
         return point.x >= getWidth() - HANDLE_WIDTH;
     }
@@ -191,34 +171,18 @@ public final class CourseCard extends JComponent {
             g.drawLine(cx - 5, cy + offset, cx + 5, cy + offset);
         }
 
-        FontMetrics bold = g.getFontMetrics(getFont());
-        java.awt.Font plainFont = UIUtils.font(12, java.awt.Font.PLAIN);
-        FontMetrics plain = g.getFontMetrics(plainFont);
-        int baseline = (h - bold.getHeight()) / 2 + bold.getAscent();
-        int right = handleX - 12;
-
+        FontMetrics metrics = g.getFontMetrics(getFont());
+        int baseline = (h - metrics.getHeight()) / 2 + metrics.getAscent();
         String credits = course.creditHours() + " CH";
         java.awt.Font monoFont = UIUtils.mono(12);
-        int creditsWidth = g.getFontMetrics(monoFont).stringWidth(credits);
-        int textSpace = right - PADDING_X - creditsWidth - 26;
-        int nameWidth = bold.stringWidth(course.title());
-        int teacherFull = plain.stringWidth(teacher);
-        int teacherMax = Math.max(Math.min(teacherFull, 100), textSpace - nameWidth);
-        String teacherText = UIUtils.ellipsize(teacher, plain, teacherMax);
-        int teacherWidth = plain.stringWidth(teacherText);
-
-        g.setFont(plainFont);
-        g.setColor(UIUtils.MUTED);
-        g.drawString(teacherText, right - teacherWidth, baseline);
-        int creditsX = right - teacherWidth - 12 - creditsWidth;
+        int creditsX = handleX - 12 - g.getFontMetrics(monoFont).stringWidth(credits);
         g.setFont(monoFont);
         g.setColor(selected ? UIUtils.TEXT : UIUtils.MUTED);
         g.drawString(credits, creditsX, baseline);
 
         g.setFont(getFont());
         g.setColor(UIUtils.TEXT);
-        int nameMax = creditsX - 12 - PADDING_X;
-        g.drawString(UIUtils.ellipsize(course.title(), bold, nameMax),
+        g.drawString(UIUtils.ellipsize(course.title(), metrics, creditsX - 12 - PADDING_X),
                 PADDING_X, baseline);
         g.dispose();
     }

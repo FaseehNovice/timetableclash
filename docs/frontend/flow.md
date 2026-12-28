@@ -165,7 +165,6 @@ grid.setData(catalog, items, clashes.keys())              red = in the clash set
 grid.setEmptyMessage(...)
 options = placementService.availableOptions(current, catalog, selected)
 courseList.setData(catalog, current, selected, clashes, options)
-selectionPanel.setTeachers(...)                           card shows the teacher actually placed
 summary = "6 courses  ·  18 credit hours  ·  4 days  ·  no clashes"
 enable/disable Undo, Redo, Reset, Optimize
 ```

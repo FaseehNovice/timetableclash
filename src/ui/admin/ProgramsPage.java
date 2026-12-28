@@ -15,14 +15,12 @@ import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.RowFilter;
-import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -101,20 +99,12 @@ public final class ProgramsPage extends AdminPage {
         setBody(body);
 
         programFilter.setPreferredSize(new java.awt.Dimension(210, 32));
-        programFilter.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (!updatingFilter) {
-                    applyFilter();
-                }
+        programFilter.addActionListener(event -> {
+            if (!updatingFilter) {
+                applyFilter();
             }
         });
-        ListSelectionListener selection = new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                updateGuarded();
-            }
-        };
+        ListSelectionListener selection = event -> updateGuarded();
         programs.getSelectionModel().addListSelectionListener(selection);
         intakes.getSelectionModel().addListSelectionListener(selection);
         programs.addMouseListener(doubleClick(1));
@@ -141,31 +131,28 @@ public final class ProgramsPage extends AdminPage {
     }
 
     private ActionListener listener(int action) {
-        return new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (isRunning()) {
-                    return;
-                }
-                switch (action) {
-                    case 0 -> programForm(null);
-                    case 1 -> {
-                        ProgramSummary row = AdminUI.selected(programs, programModel);
-                        if (row != null) {
-                            programForm(row);
-                        }
+        return event -> {
+            if (isRunning()) {
+                return;
+            }
+            switch (action) {
+                case 0 -> programForm(null);
+                case 1 -> {
+                    ProgramSummary row = AdminUI.selected(programs, programModel);
+                    if (row != null) {
+                        programForm(row);
                     }
-                    case 2 -> deleteProgram();
-                    case 3 -> intakeForm(null);
-                    case 4 -> {
-                        Intake row = AdminUI.selected(intakes, intakeModel);
-                        if (row != null) {
-                            intakeForm(row);
-                        }
-                    }
-                    case 5 -> deleteIntake();
-                    default -> refresh();
                 }
+                case 2 -> deleteProgram();
+                case 3 -> intakeForm(null);
+                case 4 -> {
+                    Intake row = AdminUI.selected(intakes, intakeModel);
+                    if (row != null) {
+                        intakeForm(row);
+                    }
+                }
+                case 5 -> deleteIntake();
+                default -> refresh();
             }
         };
     }
@@ -186,34 +173,28 @@ public final class ProgramsPage extends AdminPage {
 
     @Override
     public void refresh() {
-        run("Loading programs and intakes…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().academics().programs(),
-                        context.portal().academics().intakes()};
-            }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                ArrayList<ProgramSummary> programRows = (ArrayList<ProgramSummary>) value[0];
-                programModel.setRows(programRows);
-                intakeModel.setRows((ArrayList<Intake>) value[1]);
-                Object chosen = programFilter.getSelectedItem();
-                updatingFilter = true;
-                programFilter.removeAllItems();
-                programFilter.addItem(ALL);
-                for (ProgramSummary row : programRows) {
-                    programFilter.addItem(row.program());
-                    if (chosen instanceof Program p && p.id() == row.program().id()) {
-                        chosen = row.program();
-                    }
+        run("Loading programs and intakes…", () -> {
+            return new Object[] {context.portal().academics().programs(),
+                    context.portal().academics().intakes()};
+        }, value -> {
+            ArrayList<ProgramSummary> programRows = (ArrayList<ProgramSummary>) value[0];
+            programModel.setRows(programRows);
+            intakeModel.setRows((ArrayList<Intake>) value[1]);
+            Object chosen = programFilter.getSelectedItem();
+            updatingFilter = true;
+            programFilter.removeAllItems();
+            programFilter.addItem(ALL);
+            for (ProgramSummary row : programRows) {
+                programFilter.addItem(row.program());
+                if (chosen instanceof Program p && p.id() == row.program().id()) {
+                    chosen = row.program();
                 }
-                programFilter.setSelectedItem(chosen == null ? ALL : chosen);
-                updatingFilter = false;
-                applyFilter();
-                setSubtitle(UIUtils.count(programRows.size(), "program") + "  ·  " + UIUtils.count(intakeModel.getRowCount(), "intake"));
-                updateGuarded();
             }
+            programFilter.setSelectedItem(chosen == null ? ALL : chosen);
+            updatingFilter = false;
+            applyFilter();
+            setSubtitle(UIUtils.count(programRows.size(), "program") + "  ·  " + UIUtils.count(intakeModel.getRowCount(), "intake"));
+            updateGuarded();
         });
     }
 
@@ -260,17 +241,14 @@ public final class ProgramsPage extends AdminPage {
                 isNew ? "Add program" : "Save changes");
         form.addField("Program ID", id);
         form.addField("Program name", name);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                int programId = Inputs.integer(id.getText(), "Program ID");
-                if (isNew) {
-                    context.portal().academics().createProgram(programId, name.getText());
-                    return "Program added.";
-                }
-                context.portal().academics().renameProgram(programId, name.getText());
-                return "Program saved.";
+        form.onSubmit(() -> {
+            int programId = Inputs.integer(id.getText(), "Program ID");
+            if (isNew) {
+                context.portal().academics().createProgram(programId, name.getText());
+                return "Program added.";
             }
+            context.portal().academics().renameProgram(programId, name.getText());
+            return "Program saved.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -293,18 +271,12 @@ public final class ProgramsPage extends AdminPage {
                 + row.program().name() + "? This cannot be undone.", "Delete", true)) {
             return;
         }
-        run("Deleting program…", new Job<Void>() {
-            @Override
-            public Void call() throws Exception {
-                context.portal().academics().deleteProgram(row.program().id());
-                return null;
-            }
-        }, new Then<Void>() {
-            @Override
-            public void accept(Void value) {
-                success(row.program().name() + " deleted.");
-                refresh();
-            }
+        run("Deleting program…", () -> {
+            context.portal().academics().deleteProgram(row.program().id());
+            return null;
+        }, value -> {
+            success(row.program().name() + " deleted.");
+            refresh();
         });
     }
 
@@ -348,19 +320,16 @@ public final class ProgramsPage extends AdminPage {
         form.addField("Intake name", name);
         form.addField("Intake year", year);
         form.addField("Current semester", semester);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                Program chosen = (Program) program.getSelectedItem();
-                if (chosen == null) {
-                    throw new ValidationException("Choose a program.");
-                }
-                int intakeId = Inputs.integer(id.getText(), "Intake ID");
-                int intakeYear = Inputs.integer(year.getText(), "Intake year");
-                context.portal().academics().saveIntake(isNew, intakeId, chosen.id(),
-                        name.getText(), intakeYear, (Integer) semester.getSelectedItem());
-                return "Intake " + name.getText().trim().toUpperCase() + " saved.";
+        form.onSubmit(() -> {
+            Program chosen = (Program) program.getSelectedItem();
+            if (chosen == null) {
+                throw new ValidationException("Choose a program.");
             }
+            int intakeId = Inputs.integer(id.getText(), "Intake ID");
+            int intakeYear = Inputs.integer(year.getText(), "Intake year");
+            context.portal().academics().saveIntake(isNew, intakeId, chosen.id(),
+                    name.getText(), intakeYear, (Integer) semester.getSelectedItem());
+            return "Intake " + name.getText().trim().toUpperCase() + " saved.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -378,18 +347,12 @@ public final class ProgramsPage extends AdminPage {
                 + "curriculum, offerings or timetable classes are kept.", "Delete", true)) {
             return;
         }
-        run("Deleting intake…", new Job<Void>() {
-            @Override
-            public Void call() throws Exception {
-                context.portal().academics().deleteIntake(row.id());
-                return null;
-            }
-        }, new Then<Void>() {
-            @Override
-            public void accept(Void value) {
-                success("Intake " + row.name() + " deleted.");
-                refresh();
-            }
+        run("Deleting intake…", () -> {
+            context.portal().academics().deleteIntake(row.id());
+            return null;
+        }, value -> {
+            success("Intake " + row.name() + " deleted.");
+            refresh();
         });
     }
 }

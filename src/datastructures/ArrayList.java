@@ -131,21 +131,10 @@ public class ArrayList<T> implements Iterable<T> {
         }
     }
 
-    public void trimToSize() {
-        T[] trimmed = (T[]) new Object[Math.max(1, size)];
-        System.arraycopy(arr, 0, trimmed, 0, size);
-        arr = trimmed;
-    }
-
     public ArrayList<T> copy() {
         ArrayList<T> copy = new ArrayList<>(Math.max(1, size));
         copy.addAll(this);
         return copy;
-    }
-
-    public T[] toArray(T[] target) {
-        System.arraycopy(arr, 0, target, 0, size);
-        return target;
     }
 
     public void sort(Comparator<? super T> comparator) {

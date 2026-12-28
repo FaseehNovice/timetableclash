@@ -29,7 +29,6 @@ classDiagram
         +setIntakeListener(Consumer) void
         +setSelectionListener(Consumer) void
         +setSelectedSilently(HashSet~Integer~) void
-        +setTeachers(HashMap~Integer,String~) void
     }
 
     class TimetablePanel {

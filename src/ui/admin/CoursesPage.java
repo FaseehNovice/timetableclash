@@ -15,11 +15,8 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -110,20 +107,12 @@ public final class CoursesPage extends AdminPage {
         body.add(partCard, BorderLayout.SOUTH);
         setBody(body);
 
-        table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                if (!event.getValueIsAdjusting()) {
-                    loadParts();
-                }
+        table.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                loadParts();
             }
         });
-        parts.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                updateGuarded();
-            }
-        });
+        parts.getSelectionModel().addListSelectionListener(event -> updateGuarded());
         table.addMouseListener(doubleClick(1));
         parts.addMouseListener(doubleClick(5));
         add.addActionListener(listener(0));
@@ -151,30 +140,27 @@ public final class CoursesPage extends AdminPage {
     }
 
     private ActionListener listener(int action) {
-        return new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                if (isRunning()) {
-                    return;
-                }
-                switch (action) {
-                    case 0 -> courseForm(null);
-                    case 1 -> {
-                        if (selected() != null) {
-                            courseForm(selected());
-                        }
+        return event -> {
+            if (isRunning()) {
+                return;
+            }
+            switch (action) {
+                case 0 -> courseForm(null);
+                case 1 -> {
+                    if (selected() != null) {
+                        courseForm(selected());
                     }
-                    case 2 -> deleteCourse();
-                    case 3 -> refresh();
-                    case 4 -> partForm(null);
-                    case 5 -> {
-                        if (selectedPart() != null) {
-                            partForm(selectedPart());
-                        }
-                    }
-                    case 6 -> deletePart();
-                    default -> prepare();
                 }
+                case 2 -> deleteCourse();
+                case 3 -> refresh();
+                case 4 -> partForm(null);
+                case 5 -> {
+                    if (selectedPart() != null) {
+                        partForm(selectedPart());
+                    }
+                }
+                case 6 -> deletePart();
+                default -> prepare();
             }
         };
     }
@@ -204,33 +190,25 @@ public final class CoursesPage extends AdminPage {
     @Override
     public void refresh() {
         Integer keep = selected() == null ? null : selected().course().id();
-        run("Loading courses…", new Job<ArrayList<CourseSummary>>() {
-            @Override
-            public ArrayList<CourseSummary> call() throws Exception {
-                return context.portal().courses().summaries();
+        run("Loading courses…", () -> context.portal().courses().summaries(), rows -> {
+            model.setRows(rows);
+            int withoutParts = 0;
+            for (CourseSummary row : rows) {
+                if (row.sessionParts() == 0) {
+                    withoutParts++;
+                }
             }
-        }, new Then<ArrayList<CourseSummary>>() {
-            @Override
-            public void accept(ArrayList<CourseSummary> rows) {
-                model.setRows(rows);
-                int withoutParts = 0;
-                for (CourseSummary row : rows) {
-                    if (row.sessionParts() == 0) {
-                        withoutParts++;
+            setSubtitle(UIUtils.count(rows.size(), "course") + "  ·  " + withoutParts
+                    + " without session requirements");
+            if (keep != null) {
+                for (int i = 0; i < table.getRowCount(); i++) {
+                    if (model.row(table.convertRowIndexToModel(i)).course().id() == keep) {
+                        table.setRowSelectionInterval(i, i);
+                        table.scrollRectToVisible(table.getCellRect(i, 0, true));
                     }
                 }
-                setSubtitle(UIUtils.count(rows.size(), "course") + "  ·  " + withoutParts
-                        + " without session requirements");
-                if (keep != null) {
-                    for (int i = 0; i < table.getRowCount(); i++) {
-                        if (model.row(table.convertRowIndexToModel(i)).course().id() == keep) {
-                            table.setRowSelectionInterval(i, i);
-                            table.scrollRectToVisible(table.getCellRect(i, 0, true));
-                        }
-                    }
-                }
-                loadParts();
             }
+            loadParts();
         });
     }
 
@@ -244,18 +222,10 @@ public final class CoursesPage extends AdminPage {
             return;
         }
         partTitle.setText("Session requirements  ·  " + row.course().code());
-        run("Loading session parts…", new Job<ArrayList<LabTheory>>() {
-            @Override
-            public ArrayList<LabTheory> call() throws Exception {
-                return context.portal().courses().parts(row.course().id());
-            }
-        }, new Then<ArrayList<LabTheory>>() {
-            @Override
-            public void accept(ArrayList<LabTheory> rows) {
-                if (request == partRequest) {
-                    partModel.setRows(rows);
-                    updateGuarded();
-                }
+        run("Loading session parts…", () -> context.portal().courses().parts(row.course().id()), rows -> {
+            if (request == partRequest) {
+                partModel.setRows(rows);
+                updateGuarded();
             }
         });
     }
@@ -290,21 +260,18 @@ public final class CoursesPage extends AdminPage {
         form.addField("Course code", code);
         form.addField("Course title", title);
         form.addField("Credit hours", credits);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                int courseId = Inputs.integer(id.getText(), "Course ID");
-                int hours = Inputs.integer(credits.getText(), "Credit hours");
-                if (isNew) {
-                    context.portal().courses().create(courseId, code.getText(), title.getText(),
-                            hours);
-                    return "Course " + code.getText().trim().toUpperCase()
-                            + " added. Next: add its lab/theory parts below, then "
-                            + "\"Set up for scheduling\".";
-                }
-                context.portal().courses().update(courseId, code.getText(), title.getText(), hours);
-                return "Course saved.";
+        form.onSubmit(() -> {
+            int courseId = Inputs.integer(id.getText(), "Course ID");
+            int hours = Inputs.integer(credits.getText(), "Credit hours");
+            if (isNew) {
+                context.portal().courses().create(courseId, code.getText(), title.getText(),
+                        hours);
+                return "Course " + code.getText().trim().toUpperCase()
+                        + " added. Next: add its lab/theory parts below, then "
+                        + "\"Set up for scheduling\".";
             }
+            context.portal().courses().update(courseId, code.getText(), title.getText(), hours);
+            return "Course saved.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -330,18 +297,10 @@ public final class CoursesPage extends AdminPage {
                 + (row.sessionParts() > 0 ? " and its " + UIUtils.count(row.sessionParts(), "lab/theory part") : "") + "? This cannot be undone.", "Delete", true)) {
             return;
         }
-        run("Deleting course…", new Job<Integer>() {
-            @Override
-            public Integer call() throws Exception {
-                return context.portal().courses().delete(row.course().id());
-            }
-        }, new Then<Integer>() {
-            @Override
-            public void accept(Integer removedParts) {
-                success(row.course().code() + " deleted"
-                        + (removedParts > 0 ? " with " + UIUtils.count(removedParts, "part") + "." : "."));
-                refresh();
-            }
+        run("Deleting course…", () -> context.portal().courses().delete(row.course().id()), removedParts -> {
+            success(row.course().code() + " deleted"
+                    + (removedParts > 0 ? " with " + UIUtils.count(removedParts, "part") + "." : "."));
+            refresh();
         });
     }
 
@@ -385,21 +344,18 @@ public final class CoursesPage extends AdminPage {
         form.addField("Session type", type);
         form.addField("Duration (minutes)", duration);
         form.addField("Sessions per week", perWeek);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                String sessionType = (String) type.getSelectedItem();
-                int minutes = (Integer) duration.getSelectedItem();
-                int count = (Integer) perWeek.getSelectedItem();
-                if (isNew) {
-                    context.portal().courses().addPart(course.course().id(), sessionType,
-                            minutes, count);
-                    return UIUtils.sessionLabel(sessionType) + " part added to "
-                            + course.course().code() + ".";
-                }
-                context.portal().courses().updatePart(existing.id(), sessionType, minutes, count);
-                return "Session part saved.";
+        form.onSubmit(() -> {
+            String sessionType = (String) type.getSelectedItem();
+            int minutes = (Integer) duration.getSelectedItem();
+            int count = (Integer) perWeek.getSelectedItem();
+            if (isNew) {
+                context.portal().courses().addPart(course.course().id(), sessionType,
+                        minutes, count);
+                return UIUtils.sessionLabel(sessionType) + " part added to "
+                        + course.course().code() + ".";
             }
+            context.portal().courses().updatePart(existing.id(), sessionType, minutes, count);
+            return "Session part saved.";
         });
         if (form.open()) {
             success(form.resultMessage() + (isNew ? " When the parts are complete, use \"Set up "
@@ -413,30 +369,24 @@ public final class CoursesPage extends AdminPage {
         if (row == null) {
             return;
         }
-        run("Loading intakes and teachers…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().courses().parts(row.course().id()),
-                        context.portal().academics().intakes(),
-                        context.portal().teachers().teachers()};
+        run("Loading intakes and teachers…", () -> {
+            return new Object[] {context.portal().courses().parts(row.course().id()),
+                    context.portal().academics().intakes(),
+                    context.portal().teachers().teachers()};
+        }, value -> {
+            ArrayList<LabTheory> courseParts = (ArrayList<LabTheory>) value[0];
+            if (courseParts.isEmpty()) {
+                handle(new service.admin.ValidationException(row.course().code()
+                        + " has no lab/theory parts yet. Add them below first."));
+                return;
             }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                ArrayList<LabTheory> courseParts = (ArrayList<LabTheory>) value[0];
-                if (courseParts.isEmpty()) {
-                    handle(new service.admin.ValidationException(row.course().code()
-                            + " has no lab/theory parts yet. Add them below first."));
-                    return;
-                }
-                model.CourseOffering offering = new PrepareCourseDialog(context, row.course(),
-                        courseParts, (ArrayList<model.Intake>) value[1],
-                        (ArrayList<model.Teacher>) value[2]).open();
-                if (offering != null) {
-                    success(row.course().code() + " is ready for " + offering.sectionName()
-                            + ". Place its classes on the timetable.");
-                    context.showPage("slots", offering);
-                }
+            model.CourseOffering offering = new PrepareCourseDialog(context, row.course(),
+                    courseParts, (ArrayList<model.Intake>) value[1],
+                    (ArrayList<model.Teacher>) value[2]).open();
+            if (offering != null) {
+                success(row.course().code() + " is ready for " + offering.sectionName()
+                        + ". Place its classes on the timetable.");
+                context.showPage("slots", offering);
             }
         });
     }
@@ -453,18 +403,12 @@ public final class CoursesPage extends AdminPage {
                 + "classes cannot be deleted.", "Delete", true)) {
             return;
         }
-        run("Deleting session part…", new Job<Void>() {
-            @Override
-            public Void call() throws Exception {
-                context.portal().courses().deletePart(part.id());
-                return null;
-            }
-        }, new Then<Void>() {
-            @Override
-            public void accept(Void value) {
-                success("Session part deleted.");
-                refresh();
-            }
+        run("Deleting session part…", () -> {
+            context.portal().courses().deletePart(part.id());
+            return null;
+        }, value -> {
+            success("Session part deleted.");
+            refresh();
         });
     }
 }

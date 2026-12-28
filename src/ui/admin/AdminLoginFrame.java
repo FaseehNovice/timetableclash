@@ -24,11 +24,9 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GridBagLayout;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 public final class AdminLoginFrame extends JFrame {
@@ -88,20 +86,10 @@ public final class AdminLoginFrame extends JFrame {
             field.setPreferredSize(new Dimension(360, 34));
             field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         }
-        ActionListener submit = new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                signIn();
-            }
-        };
+        ActionListener submit = event -> signIn();
         signIn.addActionListener(submit);
         password.addActionListener(submit);
-        username.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                password.requestFocusInWindow();
-            }
-        });
+        username.addActionListener(event -> password.requestFocusInWindow());
         getRootPane().setDefaultButton(signIn);
         checkConfiguration();
 

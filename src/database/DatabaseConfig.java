@@ -40,13 +40,6 @@ public final class DatabaseConfig {
         return line.substring(line.indexOf('=') + 1).trim();
     }
 
-    public DatabaseConfig forDatabase(String name) {
-        if (!name.matches("[A-Za-z0-9_]+")) {
-            throw new IllegalArgumentException("Invalid database name: " + name);
-        }
-        return new DatabaseConfig(String.format(URL_FORMAT, name), user, password);
-    }
-
     public String url() {
         return url;
     }

@@ -23,15 +23,11 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.function.Consumer;
 
 public final class SectionsPage extends AdminPage {
     private final IntakeSelector selector = new IntakeSelector(false, false);
@@ -142,18 +138,10 @@ public final class SectionsPage extends AdminPage {
         left.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
         setBody(body);
 
-        selector.setListener(new Runnable() {
-            @Override
-            public void run() {
-                loadSections(null);
-            }
-        });
-        table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                if (!event.getValueIsAdjusting()) {
-                    showDetails(null);
-                }
+        selector.setListener(() -> loadSections(null));
+        table.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                showDetails(null);
             }
         });
         table.addMouseListener(new MouseAdapter() {
@@ -164,12 +152,9 @@ public final class SectionsPage extends AdminPage {
                 }
             }
         });
-        courses.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-            @Override
-            public void valueChanged(ListSelectionEvent event) {
-                if (!event.getValueIsAdjusting()) {
-                    updateGuarded();
-                }
+        courses.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                updateGuarded();
             }
         });
         courses.addMouseListener(new MouseAdapter() {
@@ -180,12 +165,7 @@ public final class SectionsPage extends AdminPage {
                 }
             }
         });
-        grid.setClickListener(new Consumer<AdminSlot>() {
-            @Override
-            public void accept(AdminSlot slot) {
-                context.showPage("slots", slot);
-            }
-        });
+        grid.setClickListener(slot -> context.showPage("slots", slot));
         add.addActionListener(listener(0));
         rename.addActionListener(listener(1));
         delete.addActionListener(listener(2));
@@ -198,25 +178,22 @@ public final class SectionsPage extends AdminPage {
     }
 
     private ActionListener listener(int action) {
-        return new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                switch (action) {
-                    case 0 -> addSection();
-                    case 1 -> renameSection();
-                    case 2 -> deleteSection();
-                    case 3 -> refresh();
-                    case 4 -> offerCourse();
-                    case 5 -> withdrawCourse();
-                    case 6 -> {
-                        if (selectedCourse() != null) {
-                            context.showPage("offerings", selectedCourse().offering());
-                        }
+        return event -> {
+            switch (action) {
+                case 0 -> addSection();
+                case 1 -> renameSection();
+                case 2 -> deleteSection();
+                case 3 -> refresh();
+                case 4 -> offerCourse();
+                case 5 -> withdrawCourse();
+                case 6 -> {
+                    if (selectedCourse() != null) {
+                        context.showPage("offerings", selectedCourse().offering());
                     }
-                    default -> {
-                        if (selected() != null) {
-                            context.showPage("slots", selected());
-                        }
+                }
+                default -> {
+                    if (selected() != null) {
+                        context.showPage("slots", selected());
                     }
                 }
             }
@@ -256,28 +233,22 @@ public final class SectionsPage extends AdminPage {
 
     @Override
     public void refresh() {
-        run("Loading intakes…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {context.portal().academics().programs(),
-                        context.portal().academics().intakes()};
+        run("Loading intakes…", () -> {
+            return new Object[] {context.portal().academics().programs(),
+                    context.portal().academics().intakes()};
+        }, value -> {
+            ArrayList<Program> programs = new ArrayList<>();
+            for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
+                programs.add(row.program());
             }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                ArrayList<Program> programs = new ArrayList<>();
-                for (ProgramSummary row : (ArrayList<ProgramSummary>) value[0]) {
-                    programs.add(row.program());
-                }
-                selector.setData(programs, (ArrayList<Intake>) value[1]);
-                Integer focus = null;
-                if (pending instanceof Section section) {
-                    selector.select(section.intakeId(), 0);
-                    focus = section.id();
-                }
-                pending = null;
-                loadSections(focus);
+            selector.setData(programs, (ArrayList<Intake>) value[1]);
+            Integer focus = null;
+            if (pending instanceof Section section) {
+                selector.select(section.intakeId(), 0);
+                focus = section.id();
             }
+            pending = null;
+            loadSections(focus);
         });
     }
 
@@ -291,40 +262,32 @@ public final class SectionsPage extends AdminPage {
             showDetails(null);
             return;
         }
-        run("Loading sections…", new Job<ArrayList<Section>>() {
-            @Override
-            public ArrayList<Section> call() throws Exception {
-                return context.portal().sections().list(intake.id());
+        run("Loading sections…", () -> context.portal().sections().list(intake.id()), rows -> {
+            if (request != loadRequest) {
+                return;
             }
-        }, new Then<ArrayList<Section>>() {
-            @Override
-            public void accept(ArrayList<Section> rows) {
-                if (request != loadRequest) {
-                    return;
-                }
-                model.setRows(rows);
-                int empty = 0;
-                int missing = 0;
-                for (Section row : rows) {
-                    empty += row.courses() == 0 ? 1 : 0;
-                    missing += row.coursesWithoutTeacher() > 0 ? 1 : 0;
-                }
-                setSubtitle(intake.name() + "  ·  " + UIUtils.count(rows.size(), "section")
-                        + (empty > 0 ? "  ·  " + empty + " without courses" : "")
-                        + (missing > 0 ? "  ·  " + missing + " missing a teacher" : ""));
-                boolean found = false;
-                for (int i = 0; i < rows.size(); i++) {
-                    if (keep != null && rows.get(i).id() == keep) {
-                        table.setRowSelectionInterval(i, i);
-                        table.scrollRectToVisible(table.getCellRect(i, 0, true));
-                        found = true;
-                    }
-                }
-                if (!found && !rows.isEmpty()) {
-                    table.setRowSelectionInterval(0, 0);
-                }
-                showDetails(null);
+            model.setRows(rows);
+            int empty = 0;
+            int missing = 0;
+            for (Section row : rows) {
+                empty += row.courses() == 0 ? 1 : 0;
+                missing += row.coursesWithoutTeacher() > 0 ? 1 : 0;
             }
+            setSubtitle(intake.name() + "  ·  " + UIUtils.count(rows.size(), "section")
+                    + (empty > 0 ? "  ·  " + empty + " without courses" : "")
+                    + (missing > 0 ? "  ·  " + missing + " missing a teacher" : ""));
+            boolean found = false;
+            for (int i = 0; i < rows.size(); i++) {
+                if (keep != null && rows.get(i).id() == keep) {
+                    table.setRowSelectionInterval(i, i);
+                    table.scrollRectToVisible(table.getCellRect(i, 0, true));
+                    found = true;
+                }
+            }
+            if (!found && !rows.isEmpty()) {
+                table.setRowSelectionInterval(0, 0);
+            }
+            showDetails(null);
         });
     }
 
@@ -344,62 +307,56 @@ public final class SectionsPage extends AdminPage {
         detailName.setText(section.name());
         detailInfo.setText(section.intakeName() + "  ·  semester " + section.currentSemester()
                 + (section.isGroup() ? "  ·  elective group of " + section.baseName() : ""));
-        run("Loading " + section.name() + "…", new Job<Object[]>() {
-            @Override
-            public Object[] call() throws Exception {
-                return new Object[] {
-                        context.portal().offerings().rows(section.intakeId(),
-                                section.currentSemester()),
-                        context.portal().schedule().slotsForIntake(section.intakeId(), null)};
+        run("Loading " + section.name() + "…", () -> {
+            return new Object[] {
+                    context.portal().offerings().rows(section.intakeId(),
+                            section.currentSemester()),
+                    context.portal().schedule().slotsForIntake(section.intakeId(), null)};
+        }, value -> {
+            if (request != detailRequest) {
+                return;
             }
-        }, new Then<Object[]>() {
-            @Override
-            public void accept(Object[] value) {
-                if (request != detailRequest) {
-                    return;
+            ArrayList<OfferingRow> all = (ArrayList<OfferingRow>) value[0];
+            ArrayList<AdminSlot> slots = (ArrayList<AdminSlot>) value[1];
+            ArrayList<OfferingRow> own = new ArrayList<>();
+            semesterCourses = new ArrayList<>();
+            HashSet<Integer> seen = new HashSet<>();
+            for (OfferingRow row : all) {
+                if (seen.add(row.entry().course().id())) {
+                    semesterCourses.add(row.entry());
                 }
-                ArrayList<OfferingRow> all = (ArrayList<OfferingRow>) value[0];
-                ArrayList<AdminSlot> slots = (ArrayList<AdminSlot>) value[1];
-                ArrayList<OfferingRow> own = new ArrayList<>();
-                semesterCourses = new ArrayList<>();
-                HashSet<Integer> seen = new HashSet<>();
-                for (OfferingRow row : all) {
-                    if (seen.add(row.entry().course().id())) {
-                        semesterCourses.add(row.entry());
-                    }
-                    if (row.offered() && belongs(section, row.offering().sectionName())) {
-                        own.add(row);
-                    }
+                if (row.offered() && belongs(section, row.offering().sectionName())) {
+                    own.add(row);
                 }
-                ArrayList<AdminSlot> week = new ArrayList<>();
-                for (AdminSlot slot : slots) {
-                    if (ScheduleService.shareStudents(section.name(),
-                            slot.slot().sectionName())) {
-                        week.add(slot);
-                    }
-                }
-                courseModel.setRows(own);
-                for (int i = 0; i < own.size(); i++) {
-                    if (keepOffering != null && own.get(i).offering().id() == keepOffering) {
-                        courses.setRowSelectionInterval(i, i);
-                    }
-                }
-                grid.setBaseSection(section.baseName());
-                grid.setSlots(week, null);
-                grid.setEmptyMessage("No classes in the timetable yet.");
-                int scheduled = 0;
-                int required = 0;
-                for (OfferingRow row : own) {
-                    scheduled += row.scheduledSessions();
-                    required += row.requiredSessions();
-                }
-                detailInfo.setText(section.intakeName() + "  ·  semester "
-                        + section.currentSemester()
-                        + (section.isGroup() ? "  ·  elective group of " + section.baseName()
-                        : "") + "  ·  " + UIUtils.count(own.size(), "course") + "  ·  " + scheduled + " of "
-                        + required + " weekly classes scheduled");
-                updateGuarded();
             }
+            ArrayList<AdminSlot> week = new ArrayList<>();
+            for (AdminSlot slot : slots) {
+                if (ScheduleService.shareStudents(section.name(),
+                        slot.slot().sectionName())) {
+                    week.add(slot);
+                }
+            }
+            courseModel.setRows(own);
+            for (int i = 0; i < own.size(); i++) {
+                if (keepOffering != null && own.get(i).offering().id() == keepOffering) {
+                    courses.setRowSelectionInterval(i, i);
+                }
+            }
+            grid.setBaseSection(section.baseName());
+            grid.setSlots(week, null);
+            grid.setEmptyMessage("No classes in the timetable yet.");
+            int scheduled = 0;
+            int required = 0;
+            for (OfferingRow row : own) {
+                scheduled += row.scheduledSessions();
+                required += row.requiredSessions();
+            }
+            detailInfo.setText(section.intakeName() + "  ·  semester "
+                    + section.currentSemester()
+                    + (section.isGroup() ? "  ·  elective group of " + section.baseName()
+                    : "") + "  ·  " + UIUtils.count(own.size(), "course") + "  ·  " + scheduled + " of "
+                    + required + " weekly classes scheduled");
+            updateGuarded();
         });
     }
 
@@ -416,36 +373,25 @@ public final class SectionsPage extends AdminPage {
         if (intake == null) {
             return;
         }
-        run("Preparing…", new Job<String>() {
-            @Override
-            public String call() throws Exception {
-                return context.portal().sections().suggestName(intake.id());
-            }
-        }, new Then<String>() {
-            @Override
-            public void accept(String suggestion) {
-                JTextField name = AdminUI.field(24);
-                name.setText(suggestion);
-                FormDialog form = new FormDialog(context, "Add section to " + intake.name(),
-                        "Add section");
-                form.addWide(AdminDialogs.text("A new section of " + intake.name() + " ("
-                        + intake.programName() + "). Offer courses to it afterwards. For an "
-                        + "elective group, add a space and the group to an existing section, "
-                        + "e.g. " + intake.name() + "-BCS-A G1."));
-                form.addField("Section name", name);
-                int[] created = {0};
-                form.onSubmit(new FormDialog.Submit() {
-                    @Override
-                    public String run() throws Exception {
-                        created[0] = context.portal().sections().create(intake.id(),
-                                name.getText());
-                        return "Section " + name.getText().trim() + " added.";
-                    }
-                });
-                if (form.open()) {
-                    success(form.resultMessage());
-                    loadSections(created[0]);
-                }
+        run("Preparing…", () -> context.portal().sections().suggestName(intake.id()), suggestion -> {
+            JTextField name = AdminUI.field(24);
+            name.setText(suggestion);
+            FormDialog form = new FormDialog(context, "Add section to " + intake.name(),
+                    "Add section");
+            form.addWide(AdminDialogs.text("A new section of " + intake.name() + " ("
+                    + intake.programName() + "). Offer courses to it afterwards. For an "
+                    + "elective group, add a space and the group to an existing section, "
+                    + "e.g. " + intake.name() + "-BCS-A G1."));
+            form.addField("Section name", name);
+            int[] created = {0};
+            form.onSubmit(() -> {
+                created[0] = context.portal().sections().create(intake.id(),
+                        name.getText());
+                return "Section " + name.getText().trim() + " added.";
+            });
+            if (form.open()) {
+                success(form.resultMessage());
+                loadSections(created[0]);
             }
         });
     }
@@ -468,15 +414,12 @@ public final class SectionsPage extends AdminPage {
                 + (groups > 0 ? ", and its " + UIUtils.count(groups, "elective group") + " are renamed with "
                 + "it (" + section.name() + " G1 becomes <new name> G1)" : "") + "."));
         form.addField("Section name", name);
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                int renamed = context.portal().sections().rename(section.id(), name.getText());
-                return renamed == 0 ? "The name did not change."
-                        : section.name() + " renamed to " + name.getText().trim()
-                        + (renamed > 1 ? " (with " + UIUtils.count((renamed - 1), "elective group") + ")" : "")
-                        + ".";
-            }
+        form.onSubmit(() -> {
+            int renamed = context.portal().sections().rename(section.id(), name.getText());
+            return renamed == 0 ? "The name did not change."
+                    : section.name() + " renamed to " + name.getText().trim()
+                    + (renamed > 1 ? " (with " + UIUtils.count((renamed - 1), "elective group") + ")" : "")
+                    + ".";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -510,17 +453,9 @@ public final class SectionsPage extends AdminPage {
                 true)) {
             return;
         }
-        run("Deleting " + section.name() + "…", new Job<Integer>() {
-            @Override
-            public Integer call() throws Exception {
-                return context.portal().sections().delete(section.id(), true);
-            }
-        }, new Then<Integer>() {
-            @Override
-            public void accept(Integer removed) {
-                success(what + " deleted" + (removed > 0 ? " with " + UIUtils.count(removed, "class") + "." : "."));
-                loadSections(null);
-            }
+        run("Deleting " + section.name() + "…", () -> context.portal().sections().delete(section.id(), true), removed -> {
+            success(what + " deleted" + (removed > 0 ? " with " + UIUtils.count(removed, "class") + "." : "."));
+            loadSections(null);
         });
     }
 
@@ -554,18 +489,15 @@ public final class SectionsPage extends AdminPage {
                 + ". Assign its teachers next, then schedule its classes."));
         form.addField("Course", course);
         int[] created = {0};
-        form.onSubmit(new FormDialog.Submit() {
-            @Override
-            public String run() throws Exception {
-                CourseChoice choice = (CourseChoice) course.getSelectedItem();
-                if (choice == null) {
-                    throw new ValidationException("Choose a course.");
-                }
-                created[0] = context.portal().offerings().offer(section.intakeId(),
-                        choice.entry().course().id(), section.name());
-                return choice.entry().course().code() + " offered to " + section.name()
-                        + ". Use \"Assign teachers…\" next.";
+        form.onSubmit(() -> {
+            CourseChoice choice = (CourseChoice) course.getSelectedItem();
+            if (choice == null) {
+                throw new ValidationException("Choose a course.");
             }
+            created[0] = context.portal().offerings().offer(section.intakeId(),
+                    choice.entry().course().id(), section.name());
+            return choice.entry().course().code() + " offered to " + section.name()
+                    + ". Use \"Assign teachers…\" next.";
         });
         if (form.open()) {
             success(form.resultMessage());
@@ -590,18 +522,10 @@ public final class SectionsPage extends AdminPage {
                 true)) {
             return;
         }
-        run("Withdrawing…", new Job<Integer>() {
-            @Override
-            public Integer call() throws Exception {
-                return context.portal().offerings().withdraw(offering.id(), true);
-            }
-        }, new Then<Integer>() {
-            @Override
-            public void accept(Integer removed) {
-                success(offering.courseCode() + " withdrawn from " + offering.sectionName()
-                        + (removed > 0 ? " with " + UIUtils.count(removed, "class") + "." : "."));
-                loadSections(null);
-            }
+        run("Withdrawing…", () -> context.portal().offerings().withdraw(offering.id(), true), removed -> {
+            success(offering.courseCode() + " withdrawn from " + offering.sectionName()
+                    + (removed > 0 ? " with " + UIUtils.count(removed, "class") + "." : "."));
+            loadSections(null);
         });
     }
 

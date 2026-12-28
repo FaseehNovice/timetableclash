@@ -47,29 +47,22 @@ loadIntakes();                                     // fetch intakes in the backg
 ### `wire()`: connecting views to actions
 
 ```java
-selectionPanel.setIntakeListener(new Consumer<Intake>() {          // Session/Year changed
-    public void accept(Intake intake) { loadCatalog(intake); }
+selectionPanel.setIntakeListener(this::loadCatalog);              // Session/Year changed
+selectionPanel.setSelectionListener(ids -> {                        // cards toggled
+    selected = new HashSet<>(ids);
+    optimize();
 });
-selectionPanel.setSelectionListener(new Consumer<HashSet<Integer>>() {   // cards toggled
-    public void accept(HashSet<Integer> ids) { selected = new HashSet<>(ids); optimize(); }
-});
-timetablePanel.grid().setDropHandler(new TimetableGrid.DropHandler() {   // dropped on the grid
-    public boolean drop(DragPayload payload, TimetableSlot slot) { return handleDrop(payload, slot); }
-});
-timetablePanel.courseList().setRemoveListener(new IntConsumer() {        // 🗑 clicked
-    public void accept(int courseId) { removeCourse(courseId); }
-});
+timetablePanel.grid().setDropHandler(this::handleDrop);             // dropped on the grid
+timetablePanel.courseList().setRemoveListener(this::removeCourse);  // 🗑 clicked
 
 // One ActionListener for the four buttons; each button's action command names it.
-ActionListener actions = new ActionListener() {
-    public void actionPerformed(ActionEvent event) { runCommand(event.getActionCommand()); }
-};
+ActionListener actions = event -> runCommand(event.getActionCommand());
 timetablePanel.optimizeButton().setActionCommand("optimize");   // likewise "undo", "redo", "reset"
 timetablePanel.optimizeButton().addActionListener(actions);     // likewise the other three
 bind(root, Ctrl+Z, "undo");                                     // keyboard shortcuts work
 bind(root, Ctrl+Y, "redo");                                     // anywhere in the window
 ```
-`runCommand(command)` calls `optimize()`, `undo()`, `redo()` or `reset()` by name. The code has no lambdas or method references: every callback is an **anonymous class** that implements the listener interface. `bind` registers the key in the root pane's `WHEN_IN_FOCUSED_WINDOW` input map, so the shortcut works whichever component has focus.
+`runCommand(command)` calls `optimize()`, `undo()`, `redo()` or `reset()` by name. Callbacks are lambdas or method references. `bind` registers the key in the root pane's `WHEN_IN_FOCUSED_WINDOW` input map, so the shortcut works whichever component has focus.
 
 ### `loadIntakes()` and `loadCatalog(intake)`
 
@@ -163,7 +156,7 @@ See [flow.md §7](flow.md#7-undo-redo-reset). `restore` increments `optimizeRequ
 
 ### `refresh()`
 
-Recomputes everything derived from `current` and pushes it to all views (see [flow.md §8](flow.md#8-refresh-pushing-state-into-every-view)). It also calls `teachers(items)`, which picks, for each course, the teacher of its placed **theory** class (a lab teacher only if it has no theory class placed), or `catalog.primaryTeacher` when the course isn't placed. The cards then show the teacher you'd actually have.
+Recomputes everything derived from `current` and pushes it to all views (see [flow.md §8](flow.md#8-refresh-pushing-state-into-every-view)).
 
 ---
 
@@ -178,13 +171,12 @@ Recomputes everything derived from `current` and pushes it to all views (see [fl
 | `selected` | The panel's own copy of the selected ids, kept in sync by `setSelectedSilently` |
 | `setIntakes(list)` | Fills the Year box with the distinct `year`s of intakes whose name starts with FA or SP (collected in a `HashSet<Integer>`, then sorted newest first). `updatingCombos = true` stops the box change from firing `intakeChanged` while filling. |
 | `intakeChanged()` | Finds the intake with the chosen year whose `season()` is the chosen Fall/Spring, then calls the intake listener, or reports that there's no such intake. |
-| `setCatalog(catalog, initial)` | Creates a `CourseCard` per course with one shared `Consumer<CourseCard>` (an anonymous class calling `toggle(card)`) as its click handler, sets the "FA24 · BS Computer Science · Semester 5" label, then `rebuildCards()` |
+| `setCatalog(catalog, initial)` | Creates a `CourseCard` per course with one shared `Consumer<CourseCard>` (`this::toggle`) as its click handler, sets the "FA24 · BS Computer Science · Semester 5" label, then `rebuildCards()` |
 | `rebuildCards()` | Clears the list and re-adds the cards that match the search text, grouped: Core (compulsory), Elective, then Earlier: semester n in semester order (a `HashMap<Integer, ArrayList<CourseCard>>` whose keys are sorted). Shows "No course matches your search" when empty. |
 | `toggle(card)` | Adds or removes the id, repaints the card, updates the status, `fireSelection()` |
 | `selectCompulsory()` / `clearSelection()` | The two buttons. Both end in `fireSelection()`. |
 | `fireSelection()` | Sends a **copy** of the selection to `MainFrame` |
 | `setSelectedSilently(ids)` | Updates the cards and status **without** notifying `MainFrame`. Used by undo, drops and delete, which have already decided the timetable. |
-| `setTeachers(map)` | Updates each card's teacher text |
 | `CardListPanel` | A plain `JPanel` (vertical `BoxLayout`) inside a `JScrollPane` with no horizontal scroll bar. Cards are 260 px wide by preference and the panel is wider, so the scroll pane stretches the list to its width. Messages wrap at 240 px so a long one can't widen the list. |
 | `PlaceholderField` | Text field that paints a grey italic hint ("Search courses…") while empty. It lives in `ui/components/PlaceholderField.java` so the Administration Portal's search boxes reuse it. |
 
@@ -207,13 +199,13 @@ mouseReleased: if (!onHandle(pressPoint) && moved ≤ 4 px && still inside the c
 ```
 So pressing on the text and releasing toggles the course, and pressing on the handle and moving drags it. A drag that starts on the text does nothing, which avoids accidental toggles.
 
-The transfer handler is created with an anonymous `Supplier<String>` whose `get()` returns `DragPayload.course(course.id()).encode()`, so the dragged text is `timetable-drag:COURSE:<id>:0:0`.
+The transfer handler is created with a `Supplier<String>` lambda that returns `DragPayload.course(course.id()).encode()`, so the dragged text is `timetable-drag:COURSE:<id>:0:0`.
 
 **Painting** (`paintComponent`):
 1. Rounded background: blue tint if selected, lighter on hover.
 2. If selected: blue outline and a 4 px blue stripe on the left.
 3. The handle: a separator line and three horizontal strokes, brighter on hover.
-4. Text on one line: course name (left), credit hours in Consolas, teacher (right). The course name gets priority for space. The teacher keeps at least about 100 px, and both are shortened with "…" (`UIUtils.ellipsize`) if needed.
+4. Text on one line: course name (left) and credit hours in Consolas (right). The name is shortened with "…" (`UIUtils.ellipsize`) if needed. The card shows no teacher; the course list under the grid has the teacher of every class.
 
 ---
 

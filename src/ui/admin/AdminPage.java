@@ -12,16 +12,10 @@ import javax.swing.JPanel;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Font;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 
 public abstract class AdminPage extends JPanel {
-    protected interface Job<T> {
-        T call() throws Exception;
-    }
-
-    protected interface Then<T> {
-        void accept(T value);
-    }
-
     protected final AdminContext context;
     private final JLabel subtitle = new JLabel(" ");
     private final JPanel actionsPanel = AdminUI.rightRow();
@@ -83,7 +77,7 @@ public abstract class AdminPage extends JPanel {
         return running > 0;
     }
 
-    protected <T> void run(String label, Job<T> job, Then<T> then) {
+    protected <T> void run(String label, Callable<T> job, Consumer<T> then) {
         running++;
         updateGuarded();
         context.busy(true, label);

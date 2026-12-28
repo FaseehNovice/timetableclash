@@ -109,10 +109,10 @@ The advisor only advises. It does not call the optimizer, the services or the da
 ### Code rules
 
 - **One entry point:** `main.Main`. The Administration Portal opens only from its **Admin** button.
-- **No lambdas or method references.** Callbacks are anonymous classes (`new Runnable() { @Override public void run() {…} }`), everywhere in `src`.
+- **Callbacks are lambdas or method references** (`event -> optimize()`, `this::loadCatalog`). An anonymous class is used only where the callback needs `this`, keeps state, or the type has more than one method (`SwingWorker`, `MouseAdapter`, `WeeklyGrid.DragHandler`).
 - **No annotations except `@Override`.**
 - **No comments in the source.** The `.java` files carry no `//` or `/* */` comments; every explanation lives in these docs (this folder, [../frontend/](../frontend/) and the overview pages).
-- **No `java.util` collections** (`List`, `Map`, `Set`, `Arrays`, `Collections`, streams, Swing's `DefaultComboBoxModel`/`DefaultListModel`). Only the `datastructures` package. Interfaces and utilities that are not collections are still used: `Comparator`, `Iterator`, `Objects`, `java.util.function` interfaces, logging and `regex.Pattern`.
+- **No `java.util` collections** (`List`, `Map`, `Set`, `Arrays`, `Collections`, streams, Swing's `DefaultComboBoxModel`/`DefaultListModel`). Only the `datastructures` package. Interfaces and utilities that are not collections are still used: `Comparator`, `Iterator`, `Objects`, `java.util.function` interfaces, `java.util.concurrent.Callable`, logging and `regex.Pattern`.
 
 ## Design choices and why
 

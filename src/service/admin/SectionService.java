@@ -23,141 +23,105 @@ public final class SectionService {
     }
 
     public ArrayList<Section> list(int intakeId) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<Section>>() {
-            @Override
-            public ArrayList<Section> run(Connection connection) throws SQLException {
-                return sectionDAO.find(connection, intakeId, PLACEHOLDER);
-            }
-        });
+        return runner.read(connection -> sectionDAO.find(connection, intakeId, PLACEHOLDER));
     }
 
     public Section find(int sectionId) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<Section>() {
-            @Override
-            public Section run(Connection connection) throws SQLException {
-                return sectionDAO.findOne(connection, sectionId, PLACEHOLDER);
-            }
-        });
-    }
-
-    public ArrayList<Section> withGroups(int sectionId) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<ArrayList<Section>>() {
-            @Override
-            public ArrayList<Section> run(Connection connection)
-                    throws SQLException, ValidationException {
-                Section section = sectionDAO.findOne(connection, sectionId, PLACEHOLDER);
-                if (section == null) {
-                    throw new ValidationException("This section no longer exists.");
-                }
-                return family(connection, section);
-            }
-        });
+        return runner.read(connection -> sectionDAO.findOne(connection, sectionId, PLACEHOLDER));
     }
 
     public String suggestName(int intakeId) throws SQLException, ValidationException {
-        return runner.read(new TransactionRunner.Work<String>() {
-            @Override
-            public String run(Connection connection) throws SQLException {
-                Intake intake = intakeDAO.find(connection, intakeId, false);
-                ArrayList<String> names = sectionDAO.names(connection, intakeId);
-                return nextName(intake == null ? "" : intake.name(), names);
-            }
+        return runner.read(connection -> {
+            Intake intake = intakeDAO.find(connection, intakeId, false);
+            ArrayList<String> names = sectionDAO.names(connection, intakeId);
+            return nextName(intake == null ? "" : intake.name(), names);
         });
     }
 
     public int create(int intakeId, String nameText) throws SQLException, ValidationException {
         String name = OfferingService.validSection(nameText);
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                Intake intake = intakeDAO.find(connection, intakeId, true);
-                if (intake == null) {
-                    throw new ValidationException("This intake no longer exists.");
-                }
-                if (sectionDAO.nameTaken(connection, name, 0)) {
-                    throw new ValidationException("A section named " + name
-                            + " already exists.");
-                }
-                requireBase(connection, intakeId, name);
-                return sectionDAO.insert(connection, intakeId, name);
+        return runner.write(connection -> {
+            Intake intake = intakeDAO.find(connection, intakeId, true);
+            if (intake == null) {
+                throw new ValidationException("This intake no longer exists.");
             }
+            if (sectionDAO.nameTaken(connection, name, 0)) {
+                throw new ValidationException("A section named " + name
+                        + " already exists.");
+            }
+            requireBase(connection, intakeId, name);
+            return sectionDAO.insert(connection, intakeId, name);
         });
     }
 
     public int rename(int sectionId, String nameText) throws SQLException, ValidationException {
         String name = OfferingService.validSection(nameText);
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                Section section = lockSection(connection, sectionId);
-                if (section.name().equals(name)) {
-                    return 0;
-                }
-                boolean caseOnly = section.name().equalsIgnoreCase(name);
-                if (!caseOnly && sectionDAO.nameTaken(connection, name, sectionId)) {
-                    throw new ValidationException("A section named " + name
-                            + " already exists.");
-                }
-                ArrayList<Section> groups = section.isGroup() ? new ArrayList<>()
-                        : sectionDAO.groupsOf(connection, section.intakeId(), section.name(),
-                        PLACEHOLDER);
-                if (!groups.isEmpty() && !Section.baseOf(name).equals(name)) {
-                    throw new ValidationException(section.name() + " has elective groups, so "
-                            + "it cannot become a group itself.");
-                }
-                if (!Section.baseOf(name).equalsIgnoreCase(Section.baseOf(section.name()))) {
-                    requireBase(connection, section.intakeId(), name);
-                }
-                ArrayList<String> groupNames = new ArrayList<>();
-                for (Section group : groups) {
-                    String renamed = name + group.name().substring(section.name().length());
-                    if (renamed.length() > 40) {
-                        throw new ValidationException("The group " + group.name()
-                                + " would get a name longer than 40 characters.");
-                    }
-                    if (!caseOnly && sectionDAO.nameTaken(connection, renamed, group.id())) {
-                        throw new ValidationException("Renaming would also rename "
-                                + group.name() + " to " + renamed + ", which already exists.");
-                    }
-                    groupNames.add(renamed);
-                }
-                move(connection, section, name);
-                for (int i = 0; i < groups.size(); i++) {
-                    move(connection, groups.get(i), groupNames.get(i));
-                }
-                return 1 + groups.size();
+        return runner.write(connection -> {
+            Section section = lockSection(connection, sectionId);
+            if (section.name().equals(name)) {
+                return 0;
             }
+            boolean caseOnly = section.name().equalsIgnoreCase(name);
+            if (!caseOnly && sectionDAO.nameTaken(connection, name, sectionId)) {
+                throw new ValidationException("A section named " + name
+                        + " already exists.");
+            }
+            ArrayList<Section> groups = section.isGroup() ? new ArrayList<>()
+                    : sectionDAO.groupsOf(connection, section.intakeId(), section.name(),
+                    PLACEHOLDER);
+            if (!groups.isEmpty() && !Section.baseOf(name).equals(name)) {
+                throw new ValidationException(section.name() + " has elective groups, so "
+                        + "it cannot become a group itself.");
+            }
+            if (!Section.baseOf(name).equalsIgnoreCase(Section.baseOf(section.name()))) {
+                requireBase(connection, section.intakeId(), name);
+            }
+            ArrayList<String> groupNames = new ArrayList<>();
+            for (Section group : groups) {
+                String renamed = name + group.name().substring(section.name().length());
+                if (renamed.length() > 40) {
+                    throw new ValidationException("The group " + group.name()
+                            + " would get a name longer than 40 characters.");
+                }
+                if (!caseOnly && sectionDAO.nameTaken(connection, renamed, group.id())) {
+                    throw new ValidationException("Renaming would also rename "
+                            + group.name() + " to " + renamed + ", which already exists.");
+                }
+                groupNames.add(renamed);
+            }
+            move(connection, section, name);
+            for (int i = 0; i < groups.size(); i++) {
+                move(connection, groups.get(i), groupNames.get(i));
+            }
+            return 1 + groups.size();
         });
     }
 
     public int delete(int sectionId, boolean removeContents)
             throws SQLException, ValidationException {
-        return runner.write(new TransactionRunner.Work<Integer>() {
-            @Override
-            public Integer run(Connection connection) throws SQLException, ValidationException {
-                Section section = lockSection(connection, sectionId);
-                ArrayList<Section> family = family(connection, section);
-                int courses = 0;
-                int classes = 0;
-                for (Section member : family) {
-                    courses += member.courses();
-                    classes += member.classes();
-                }
-                if ((courses > 0 || classes > 0) && !removeContents) {
-                    throw new ValidationException(section.name()
-                            + (family.size() > 1 ? " and its elective groups" : "")
-                            + " still " + (family.size() > 1 ? "have " : "has ") + courses
-                            + " offered course(s) and " + classes + " timetable class(es).");
-                }
-                int removed = 0;
-                for (int i = family.size() - 1; i >= 0; i--) {
-                    Section member = family.get(i);
-                    removed += sectionDAO.deleteContents(connection, member.intakeId(),
-                            member.name());
-                    sectionDAO.delete(connection, member.id());
-                }
-                return removed;
+        return runner.write(connection -> {
+            Section section = lockSection(connection, sectionId);
+            ArrayList<Section> family = family(connection, section);
+            int courses = 0;
+            int classes = 0;
+            for (Section member : family) {
+                courses += member.courses();
+                classes += member.classes();
             }
+            if ((courses > 0 || classes > 0) && !removeContents) {
+                throw new ValidationException(section.name()
+                        + (family.size() > 1 ? " and its elective groups" : "")
+                        + " still " + (family.size() > 1 ? "have " : "has ") + courses
+                        + " offered course(s) and " + classes + " timetable class(es).");
+            }
+            int removed = 0;
+            for (int i = family.size() - 1; i >= 0; i--) {
+                Section member = family.get(i);
+                removed += sectionDAO.deleteContents(connection, member.intakeId(),
+                        member.name());
+                sectionDAO.delete(connection, member.id());
+            }
+            return removed;
         });
     }
 

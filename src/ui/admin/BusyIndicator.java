@@ -11,8 +11,6 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
 public final class BusyIndicator extends JComponent {
     private final Timer timer;
@@ -22,12 +20,9 @@ public final class BusyIndicator extends JComponent {
 
     public BusyIndicator() {
         setOpaque(false);
-        timer = new Timer(40, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                angle = (angle + 18) % 360;
-                repaint();
-            }
+        timer = new Timer(40, event -> {
+            angle = (angle + 18) % 360;
+            repaint();
         });
     }
 

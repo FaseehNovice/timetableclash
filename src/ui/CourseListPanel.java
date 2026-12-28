@@ -37,9 +37,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.Comparator;
 import java.util.function.IntConsumer;
-import java.util.function.Supplier;
 
 public final class CourseListPanel extends JPanel {
     private static final String[] COLUMNS = {
@@ -93,12 +91,7 @@ public final class CourseListPanel extends JPanel {
         table.setBackground(UIUtils.SURFACE);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setDragEnabled(true);
-        table.setTransferHandler(new PayloadTransferHandler(new Supplier<String>() {
-            @Override
-            public String get() {
-                return selectedPayload();
-            }
-        }, TransferHandler.COPY, null));
+        table.setTransferHandler(new PayloadTransferHandler(() -> selectedPayload(), TransferHandler.COPY, null));
         table.setDefaultRenderer(Object.class, new RowRenderer());
         table.getTableHeader().setReorderingAllowed(false);
         table.getTableHeader().setResizingAllowed(false);
@@ -202,19 +195,16 @@ public final class CourseListPanel extends JPanel {
                         courseItems.add(item);
                     }
                 }
-                courseItems.sort(new Comparator<TimetableItem>() {
-                    @Override
-                    public int compare(TimetableItem a, TimetableItem b) {
-                        int result = b.slot().sessionType().compareTo(a.slot().sessionType());
-                        if (result == 0) {
-                            result = Integer.compare(TeachingDay.indexOf(a.slot().dayOfWeek()),
-                                    TeachingDay.indexOf(b.slot().dayOfWeek()));
-                        }
-                        if (result == 0) {
-                            result = a.slot().startTime().compareTo(b.slot().startTime());
-                        }
-                        return result;
+                courseItems.sort((a, b) -> {
+                    int result = b.slot().sessionType().compareTo(a.slot().sessionType());
+                    if (result == 0) {
+                        result = Integer.compare(TeachingDay.indexOf(a.slot().dayOfWeek()),
+                                TeachingDay.indexOf(b.slot().dayOfWeek()));
                     }
+                    if (result == 0) {
+                        result = a.slot().startTime().compareTo(b.slot().startTime());
+                    }
+                    return result;
                 });
                 if (courseItems.isEmpty()) {
                     rows.add(new Row(Kind.UNPLACED, course.id(), new String[]{

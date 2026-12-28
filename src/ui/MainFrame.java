@@ -33,8 +33,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 
 public final class MainFrame extends JFrame {
     private final TimetableService timetableService;
@@ -80,38 +78,15 @@ public final class MainFrame extends JFrame {
     }
 
     private void wire() {
-        selectionPanel.setIntakeListener(new Consumer<Intake>() {
-            @Override
-            public void accept(Intake intake) {
-                loadCatalog(intake);
-            }
+        selectionPanel.setIntakeListener(this::loadCatalog);
+        selectionPanel.setSelectionListener(ids -> {
+            selected = new HashSet<>(ids);
+            optimize();
         });
-        selectionPanel.setSelectionListener(new Consumer<HashSet<Integer>>() {
-            @Override
-            public void accept(HashSet<Integer> ids) {
-                selected = new HashSet<>(ids);
-                optimize();
-            }
-        });
-        timetablePanel.grid().setDropHandler(new TimetableGrid.DropHandler() {
-            @Override
-            public boolean drop(DragPayload payload, TimetableSlot slotAtDropPoint) {
-                return handleDrop(payload, slotAtDropPoint);
-            }
-        });
-        timetablePanel.courseList().setRemoveListener(new IntConsumer() {
-            @Override
-            public void accept(int courseId) {
-                removeCourse(courseId);
-            }
-        });
+        timetablePanel.grid().setDropHandler(this::handleDrop);
+        timetablePanel.courseList().setRemoveListener(this::removeCourse);
 
-        ActionListener actions = new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                runCommand(event.getActionCommand());
-            }
-        };
+        ActionListener actions = event -> runCommand(event.getActionCommand());
         timetablePanel.optimizeButton().setActionCommand("optimize");
         timetablePanel.undoButton().setActionCommand("undo");
         timetablePanel.redoButton().setActionCommand("redo");
@@ -120,18 +95,8 @@ public final class MainFrame extends JFrame {
         timetablePanel.undoButton().addActionListener(actions);
         timetablePanel.redoButton().addActionListener(actions);
         timetablePanel.resetButton().addActionListener(actions);
-        timetablePanel.advisorButton().addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                advisorPanel.setExpanded(!advisorPanel.isExpanded());
-            }
-        });
-        timetablePanel.adminButton().addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                openAdminPortal();
-            }
-        });
+        timetablePanel.advisorButton().addActionListener(event -> advisorPanel.setExpanded(!advisorPanel.isExpanded()));
+        timetablePanel.adminButton().addActionListener(event -> openAdminPortal());
 
         JComponent root = getRootPane();
         bind(root, KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK), "undo");
@@ -162,13 +127,10 @@ public final class MainFrame extends JFrame {
 
     private void openAdminPortal() {
         try {
-            boolean opened = ui.admin.AdminPortalLauncher.open(new Runnable() {
-                @Override
-                public void run() {
-                    showMessage("Administration portal closed. Timetable data reloaded.",
-                            Kind.INFO);
-                    loadIntakes();
-                }
+            boolean opened = ui.admin.AdminPortalLauncher.open(() -> {
+                showMessage("Administration portal closed. Timetable data reloaded.",
+                        Kind.INFO);
+                loadIntakes();
             });
             if (!opened) {
                 showMessage("The administration portal is already open.", Kind.INFO);
@@ -387,9 +349,6 @@ public final class MainFrame extends JFrame {
                 : placementService.availableOptions(current, catalog, selected);
         timetablePanel.courseList().setData(catalog, current, selected, clashes, options);
         advisorPanel.setContext(catalog, current, selected, clashes);
-        if (catalog != null) {
-            selectionPanel.setTeachers(teachers(items));
-        }
 
         int credits = 0;
         if (catalog != null) {
@@ -413,27 +372,6 @@ public final class MainFrame extends JFrame {
         timetablePanel.redoButton().setEnabled(history.canRedo());
         timetablePanel.resetButton().setEnabled(optimizedSnapshot != null);
         timetablePanel.optimizeButton().setEnabled(catalog != null && !selected.isEmpty());
-    }
-
-    private HashMap<Integer, String> teachers(ArrayList<TimetableItem> items) {
-        HashMap<Integer, String> teachers = new HashMap<>();
-        for (Course course : catalog.courses()) {
-            String teacher = null;
-            for (TimetableItem item : items) {
-                if (item.courseId() != course.id()) {
-                    continue;
-                }
-                if (!item.slot().isLab()) {
-                    teacher = item.slot().teacherName();
-                    break;
-                }
-                if (teacher == null) {
-                    teacher = item.slot().teacherName();
-                }
-            }
-            teachers.put(course.id(), teacher != null ? teacher : catalog.primaryTeacher(course.id()));
-        }
-        return teachers;
     }
 
     private void showMessage(String message, Kind kind) {

@@ -26,7 +26,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Comparator;
 import java.util.function.Consumer;
@@ -109,30 +108,15 @@ public final class CourseSelectionPanel extends JPanel {
         buttons.setOpaque(false);
         CustomButton compulsory = new CustomButton("Select all core");
         CustomButton clear = CustomButton.secondary("Clear");
-        compulsory.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                selectCompulsory();
-            }
-        });
-        clear.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                clearSelection();
-            }
-        });
+        compulsory.addActionListener(event -> selectCompulsory());
+        clear.addActionListener(event -> clearSelection());
         buttons.add(compulsory);
         buttons.add(Box.createHorizontalStrut(8));
         buttons.add(clear);
         bottom.add(buttons, BorderLayout.SOUTH);
         add(bottom, BorderLayout.SOUTH);
 
-        ActionListener changeIntake = new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                intakeChanged();
-            }
-        };
+        ActionListener changeIntake = event -> intakeChanged();
         seasonBox.addActionListener(changeIntake);
         yearBox.addActionListener(changeIntake);
         searchField.getDocument().addDocumentListener(new DocumentListener() {
@@ -203,15 +187,9 @@ public final class CourseSelectionPanel extends JPanel {
             selected.add(id);
         }
         cards.clear();
-        Consumer<CourseCard> onToggle = new Consumer<CourseCard>() {
-            @Override
-            public void accept(CourseCard card) {
-                toggle(card);
-            }
-        };
+        Consumer<CourseCard> onToggle = this::toggle;
         for (Course course : catalog.courses()) {
-            cards.put(course.id(), new CourseCard(course,
-                    catalog.primaryTeacher(course.id()), onToggle));
+            cards.put(course.id(), new CourseCard(course, onToggle));
         }
         Intake intake = catalog.intake();
         intakeLabel.setText(intake.name() + "  ·  " + intake.programName()
@@ -226,15 +204,6 @@ public final class CourseSelectionPanel extends JPanel {
         }
         refreshCardSelection();
         updateStatus();
-    }
-
-    public void setTeachers(HashMap<Integer, String> teachers) {
-        for (int id : teachers.keys()) {
-            CourseCard card = cards.get(id);
-            if (card != null) {
-                card.setTeacher(teachers.get(id));
-            }
-        }
     }
 
     private void refreshCardSelection() {
