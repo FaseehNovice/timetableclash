@@ -71,7 +71,7 @@ public final class BusyIndicator extends JComponent {
         g.drawOval(2, y, size, size);
         g.setColor(UIUtils.ACCENT);
         g.drawArc(2, y, size, size, -angle, 100);
-        g.setFont(UIUtils.font(12, Font.BOLD));
+        g.setFont(UIUtils.font(12, Font.PLAIN));
         g.setColor(UIUtils.MUTED);
         FontMetrics metrics = g.getFontMetrics();
         g.drawString(UIUtils.ellipsize(text, metrics, getWidth() - size - 14), size + 12,

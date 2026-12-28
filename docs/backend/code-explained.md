@@ -117,7 +117,7 @@ Holds the intake, courses, lab/theory parts and candidate slots, and builds `Has
 
 ### `Course.earlierSemester`
 
-0 for a course of the intake's current semester; otherwise the semester it belongs to. The left panel groups such courses under "EARLIER SEMESTER n".
+0 for a course of the intake's current semester; otherwise the semester it belongs to. The left panel groups such courses under "Earlier: semester n".
 
 ### `Timetable`
 

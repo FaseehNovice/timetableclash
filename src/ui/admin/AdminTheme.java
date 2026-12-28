@@ -18,7 +18,7 @@ public final class AdminTheme {
         Theme.apply();
         Border fieldBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(UIUtils.BORDER, 1, true),
-                BorderFactory.createEmptyBorder(5, 8, 5, 8));
+                BorderFactory.createEmptyBorder(6, 8, 6, 8));
         put("PasswordField.background", UIUtils.SURFACE);
         put("PasswordField.foreground", UIUtils.TEXT);
         put("PasswordField.caretForeground", UIUtils.TEXT);

@@ -170,7 +170,7 @@ public final class TeachersPage extends AdminPage {
             @Override
             public void accept(ArrayList<TeacherSummary> rows) {
                 model.setRows(rows);
-                setSubtitle(rows.size() + " teacher(s)");
+                setSubtitle(UIUtils.count(rows.size(), "teacher"));
                 if (keep != null) {
                     select(keep);
                 }
@@ -202,8 +202,8 @@ public final class TeachersPage extends AdminPage {
         }
         Teacher teacher = row.teacher();
         detailName.setText(teacher.name());
-        detailInfo.setText(row.assignedCourses()
-                + " course part(s)  ·  " + row.weeklyClasses() + " weekly class(es)"
+        detailInfo.setText(UIUtils.count(row.assignedCourses(), "course part")
+                + "  ·  " + UIUtils.count(row.weeklyClasses(), "weekly class")
                 + (teacher.isPlaceholder() ? "  ·  placeholder for unassigned classes" : ""));
         run("Loading assigned courses…", new Job<ArrayList<TeacherCourse>>() {
             @Override
@@ -266,9 +266,8 @@ public final class TeachersPage extends AdminPage {
         }
         if (row.assignedCourses() > 0 || row.weeklyClasses() > 0) {
             AdminDialogs.message(context.window(), "Teacher still teaching",
-                    row.teacher().name() + " has " + row.assignedCourses()
-                            + " assigned course part(s) and " + row.weeklyClasses()
-                            + " weekly class(es).\n\nUse \"Reassign…\" to hand them to another "
+                    row.teacher().name() + " has " + UIUtils.count(row.assignedCourses(), "assigned course part")
+                            + " and " + UIUtils.count(row.weeklyClasses(), "weekly class") + ".\n\nUse \"Reassign…\" to hand them to another "
                             + "teacher, or remove them under Offerings and Timetable Slots, "
                             + "before deleting.", true);
             return;
@@ -307,8 +306,8 @@ public final class TeachersPage extends AdminPage {
         FormDialog form = new FormDialog(context, "Reassign " + row.teacher().name(),
                 "Reassign all");
         form.addWide(AdminDialogs.text("Every course part and weekly class of "
-                + row.teacher().name() + " (" + row.assignedCourses() + " part(s), "
-                + row.weeklyClasses() + " class(es)) moves to the teacher you choose. The "
+                + row.teacher().name() + " (" + UIUtils.count(row.assignedCourses(), "part") + ", "
+                + UIUtils.count(row.weeklyClasses(), "class") + ") moves to the teacher you choose. The "
                 + "change is refused if the new teacher is busy at any of those times."));
         form.addField("New teacher", target);
         form.onSubmit(new FormDialog.Submit() {
@@ -319,7 +318,7 @@ public final class TeachersPage extends AdminPage {
                     throw new service.admin.ValidationException("Choose a teacher.");
                 }
                 int moved = context.portal().teachers().reassignAll(row.teacher().id(), to.id());
-                return moved + " class(es) and all assignments moved to " + to.name() + ".";
+                return UIUtils.count(moved, "class") + " and all assignments moved to " + to.name() + ".";
             }
         });
         if (form.open()) {

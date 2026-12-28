@@ -349,7 +349,7 @@ public final class WeeklyGrid extends JComponent {
                 + s.teacherName() + "<br>"
                 + UIUtils.titleCase(s.dayOfWeek()) + " "
                 + UIUtils.timeRange(s.startTime(), s.endTime())
-                + (outsidePeriods(s) ? "<br><font color='#f59e0b'>Outside the class periods: "
+                + (outsidePeriods(s) ? "<br><font color='#d9a441'>Outside the class periods: "
                 + "move it to start at " + ClassPeriods.startsText() + ".</font>" : "")
                 + "</html>";
     }
@@ -576,13 +576,13 @@ public final class WeeklyGrid extends JComponent {
                 g.setColor(UIUtils.blend(UIUtils.SURFACE_LIGHT, UIUtils.SURFACE, 0.25));
                 g.fillRect(LEFT, y, getWidth() - LEFT - RIGHT_PAD, h);
             }
-            g.setFont(UIUtils.font(13, Font.BOLD));
+            g.setFont(UIUtils.font(13, Font.PLAIN));
             g.setColor(UIUtils.TEXT);
             FontMetrics metrics = g.getFontMetrics();
             g.drawString(UIUtils.titleCase(TeachingDay.day(day)), 14,
                     y + (h - metrics.getHeight()) / 2 + metrics.getAscent());
         }
-        g.setFont(UIUtils.font(11, Font.BOLD));
+        g.setFont(UIUtils.mono(11));
         FontMetrics metrics = g.getFontMetrics();
         int bottom = (int) Math.round(TOP + DAYS * rowH);
         if (columns > DAY_COLUMNS) {
@@ -649,14 +649,14 @@ public final class WeeklyGrid extends JComponent {
             g.drawRoundRect(rect.x, rect.y, rect.width - 1, rect.height - 1, 10, 10);
         } else {
             g.setColor(color);
-            g.fillRoundRect(rect.x, rect.y, rect.width, rect.height, 10, 10);
-            g.setColor(isBusy ? UIUtils.BORDER : UIUtils.blend(Color.BLACK, color, 0.25));
-            g.fillRoundRect(rect.x, rect.y, 4, rect.height, 4, 4);
+            g.fillRoundRect(rect.x, rect.y, rect.width, rect.height, 8, 8);
+            g.setColor(isBusy ? UIUtils.BORDER : UIUtils.blend(Color.WHITE, color, 0.3));
+            g.fillRoundRect(rect.x, rect.y + 4, 3, rect.height - 8, 3, 3);
         }
         if (clash || highlight) {
-            g.setColor(clash ? new Color(254, 202, 202) : UIUtils.TEXT);
-            g.setStroke(new BasicStroke(2f));
-            g.drawRoundRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2, 10, 10);
+            g.setColor(clash ? UIUtils.ERROR_TEXT : UIUtils.TEXT);
+            g.setStroke(new BasicStroke(1.5f));
+            g.drawRoundRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2, 8, 8);
         } else if (!isBusy && outsidePeriods(s)) {
             g.setColor(UIUtils.WARNING);
             g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND,
@@ -695,7 +695,7 @@ public final class WeeklyGrid extends JComponent {
         Font[] fonts = {
                 UIUtils.font(tiny ? 10 : narrow ? 11 : 12, Font.BOLD),
                 UIUtils.font(tiny ? 9 : narrow ? 10 : 11, Font.PLAIN),
-                UIUtils.font(10, Font.PLAIN),
+                UIUtils.mono(10),
         };
         int y = rect.y + 3;
         for (int i = 0; i < lines.length; i++) {
@@ -777,7 +777,7 @@ public final class WeeklyGrid extends JComponent {
         };
         label.setFont(UIUtils.font(12, Font.PLAIN));
         label.setForeground(UIUtils.MUTED);
-        label.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 18, 0, 14));
+        label.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 16, 0, 16));
         return label;
     }
 
@@ -789,14 +789,14 @@ public final class WeeklyGrid extends JComponent {
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(color);
-                g.fillRoundRect(0, (getHeight() - 12) / 2, 12, 12, 4, 4);
+                g.fillRoundRect(0, (getHeight() - 8) / 2, 8, 8, 8, 8);
                 g.dispose();
                 super.paintComponent(graphics);
             }
         };
         label.setFont(UIUtils.font(12, Font.PLAIN));
         label.setForeground(UIUtils.MUTED);
-        label.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 18, 0, 14));
+        label.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 16, 0, 16));
         return label;
     }
 }

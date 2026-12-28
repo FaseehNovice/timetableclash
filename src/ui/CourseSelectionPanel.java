@@ -53,19 +53,19 @@ public final class CourseSelectionPanel extends JPanel {
         setBackground(UIUtils.BACKGROUND);
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 0, 1, UIUtils.SURFACE_LIGHT),
-                BorderFactory.createEmptyBorder(18, 18, 16, 16)));
+                BorderFactory.createEmptyBorder(20, 20, 16, 16)));
 
         JPanel top = new JPanel();
         top.setOpaque(false);
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        JLabel title = new JLabel("Select Courses");
+        JLabel title = new JLabel("Select courses");
         title.setFont(UIUtils.font(22, Font.BOLD));
         title.setForeground(UIUtils.TEXT);
         title.setAlignmentX(LEFT_ALIGNMENT);
         top.add(title);
         top.add(Box.createVerticalStrut(12));
 
-        JPanel combos = new JPanel(new GridLayout(2, 2, 10, 4));
+        JPanel combos = new JPanel(new GridLayout(2, 2, 12, 4));
         combos.setOpaque(false);
         combos.add(caption("Session"));
         combos.add(caption("Intake year"));
@@ -82,14 +82,14 @@ public final class CourseSelectionPanel extends JPanel {
         intakeLabel.setForeground(UIUtils.MUTED);
         intakeLabel.setAlignmentX(LEFT_ALIGNMENT);
         top.add(intakeLabel);
-        top.add(Box.createVerticalStrut(10));
+        top.add(Box.createVerticalStrut(12));
 
         searchField.setAlignmentX(LEFT_ALIGNMENT);
         searchField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         top.add(searchField);
-        top.add(Box.createVerticalStrut(6));
+        top.add(Box.createVerticalStrut(8));
         JLabel hint = new JLabel("Click to select · drag the handle onto the timetable");
-        hint.setFont(UIUtils.font(11, Font.PLAIN));
+        hint.setFont(UIUtils.font(12, Font.PLAIN));
         hint.setForeground(UIUtils.MUTED);
         hint.setAlignmentX(LEFT_ALIGNMENT);
         top.add(hint);
@@ -102,7 +102,7 @@ public final class CourseSelectionPanel extends JPanel {
 
         JPanel bottom = new JPanel(new BorderLayout(0, 8));
         bottom.setOpaque(false);
-        statusLabel.setFont(UIUtils.font(12, Font.BOLD));
+        statusLabel.setFont(UIUtils.font(12, Font.PLAIN));
         statusLabel.setForeground(UIUtils.MUTED);
         bottom.add(statusLabel, BorderLayout.NORTH);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -303,17 +303,17 @@ public final class CourseSelectionPanel extends JPanel {
                 electives.add(card);
             }
         }
-        addGroup("CORE", core);
-        addGroup("ELECTIVE", electives);
+        addGroup("Core", core);
+        addGroup("Elective", electives);
         ArrayList<Integer> semesters = earlier.keys();
         semesters.sort(Comparator.naturalOrder());
         for (int semester : semesters) {
-            addGroup("EARLIER SEMESTER " + semester, earlier.get(semester));
+            addGroup("Earlier: semester " + semester, earlier.get(semester));
         }
         if (core.isEmpty() && electives.isEmpty() && earlier.isEmpty()) {
             cardList.add(muted(cards.isEmpty()
-                    ? "This intake has no classes in the timetable."
-                    : "No course matches your search."));
+                    ? "This intake has no classes in the timetable"
+                    : "No course matches your search"));
         }
         cardList.add(Box.createVerticalGlue());
         cardList.revalidate();
@@ -326,16 +326,16 @@ public final class CourseSelectionPanel extends JPanel {
             return;
         }
         JLabel label = new JLabel(name);
-        label.setFont(UIUtils.font(11, Font.BOLD));
-        label.setForeground(UIUtils.ACCENT);
+        label.setFont(UIUtils.font(12, Font.BOLD));
+        label.setForeground(UIUtils.MUTED);
         label.setBorder(BorderFactory.createEmptyBorder(cardList.getComponentCount() == 0
-                ? 2 : 12, 2, 6, 0));
+                ? 4 : 20, 2, 8, 0));
         label.setAlignmentX(LEFT_ALIGNMENT);
         cardList.add(label);
         for (CourseCard card : groupCards) {
             card.setAlignmentX(LEFT_ALIGNMENT);
             cardList.add(card);
-            cardList.add(Box.createVerticalStrut(5));
+            cardList.add(Box.createVerticalStrut(4));
         }
     }
 
@@ -391,21 +391,21 @@ public final class CourseSelectionPanel extends JPanel {
                 credits += course.creditHours();
             }
         }
-        statusLabel.setText(selected.size() + " course(s) selected  ·  "
-                + credits + " credit hours");
-        statusLabel.setForeground(UIUtils.SUCCESS);
+        statusLabel.setText(UIUtils.count(selected.size(), "course") + " selected  ·  "
+                + UIUtils.count(credits, "credit hour"));
+        statusLabel.setForeground(UIUtils.TEXT);
     }
 
     private static JLabel caption(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(UIUtils.font(11, Font.BOLD));
+        label.setFont(UIUtils.font(12, Font.PLAIN));
         label.setForeground(UIUtils.MUTED);
         return label;
     }
 
     private static JComponent muted(String text) {
         JLabel label = new JLabel("<html><body style='width:240px'>" + text + "</body></html>");
-        label.setFont(UIUtils.font(12, Font.ITALIC));
+        label.setFont(UIUtils.font(12, Font.PLAIN));
         label.setForeground(UIUtils.MUTED);
         label.setBorder(BorderFactory.createEmptyBorder(8, 4, 8, 4));
         label.setAlignmentX(LEFT_ALIGNMENT);
@@ -416,7 +416,7 @@ public final class CourseSelectionPanel extends JPanel {
         private CardListPanel() {
             setOpaque(false);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-            setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6));
+            setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
         }
     }
 }

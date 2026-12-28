@@ -201,7 +201,7 @@ public final class CurriculumPage extends AdminPage {
                 summary.setText(rows.isEmpty()
                         ? "No courses in " + scope + " of " + intake.name() + " yet. Use "
                         + "\"Add course\"."
-                        : intake.name() + ", " + scope + ":  " + rows.size() + " course(s)  ·  "
+                        : intake.name() + ", " + scope + ":  " + UIUtils.count(rows.size(), "course") + "  ·  "
                         + credits + " credit hours  ·  " + compulsory + " compulsory  ·  "
                         + (rows.size() - compulsory) + " elective");
                 setSubtitle(intake.name() + "  ·  semester " + intake.currentSemester());
@@ -282,7 +282,7 @@ public final class CurriculumPage extends AdminPage {
         form.addField("Semester", semester);
         form.addField("Type", compulsory);
         if (row.offeringCount() > 0) {
-            form.addWide(AdminUI.muted("Offered to " + row.offeringCount() + " section(s): the "
+            form.addWide(AdminUI.muted("Offered to " + UIUtils.count(row.offeringCount(), "section") + ": the "
                     + "semester can only change after those offerings are withdrawn."));
         }
         form.onSubmit(new FormDialog.Submit() {
@@ -307,7 +307,7 @@ public final class CurriculumPage extends AdminPage {
         }
         if (row.offeringCount() > 0) {
             AdminDialogs.message(context.window(), "Course is offered", row.course().code()
-                    + " is offered to " + row.offeringCount() + " section(s) of "
+                    + " is offered to " + UIUtils.count(row.offeringCount(), "section") + " of "
                     + intake.name() + ". Withdraw those offerings (Offerings & Teachers) "
                     + "before removing it from the curriculum.", true);
             return;

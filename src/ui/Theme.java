@@ -38,7 +38,7 @@ public final class Theme {
         }
         Border fieldBorder = BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(UIUtils.BORDER, 1, true),
-                BorderFactory.createEmptyBorder(5, 8, 5, 8));
+                BorderFactory.createEmptyBorder(6, 8, 6, 8));
         put("Panel.background", UIUtils.BACKGROUND);
         put("Label.foreground", UIUtils.TEXT);
         UIManager.put("Label.font", UIUtils.font(13, java.awt.Font.PLAIN));

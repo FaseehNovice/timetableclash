@@ -28,7 +28,7 @@ public final class NotificationComponent extends JComponent {
 
     public NotificationComponent() {
         setOpaque(false);
-        setFont(UIUtils.font(13, java.awt.Font.BOLD));
+        setFont(UIUtils.font(13, java.awt.Font.PLAIN));
         setBorder(BorderFactory.createEmptyBorder());
         timer.setRepeats(false);
     }
@@ -68,10 +68,10 @@ public final class NotificationComponent extends JComponent {
             case WARNING -> UIUtils.WARNING;
             case ERROR -> UIUtils.DANGER;
         };
-        g.setColor(UIUtils.blend(color, UIUtils.BACKGROUND, 0.25));
-        g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+        g.setColor(UIUtils.blend(color, UIUtils.SURFACE, 0.12));
+        g.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
         g.setColor(color);
-        g.fillRoundRect(0, 0, 5, getHeight(), 4, 4);
+        g.fillRoundRect(0, 8, 3, getHeight() - 16, 3, 3);
         g.setFont(getFont());
         g.setColor(UIUtils.TEXT);
         FontMetrics metrics = g.getFontMetrics();

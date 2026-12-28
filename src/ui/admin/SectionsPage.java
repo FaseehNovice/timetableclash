@@ -309,7 +309,7 @@ public final class SectionsPage extends AdminPage {
                     empty += row.courses() == 0 ? 1 : 0;
                     missing += row.coursesWithoutTeacher() > 0 ? 1 : 0;
                 }
-                setSubtitle(intake.name() + "  ·  " + rows.size() + " section(s)"
+                setSubtitle(intake.name() + "  ·  " + UIUtils.count(rows.size(), "section")
                         + (empty > 0 ? "  ·  " + empty + " without courses" : "")
                         + (missing > 0 ? "  ·  " + missing + " missing a teacher" : ""));
                 boolean found = false;
@@ -396,7 +396,7 @@ public final class SectionsPage extends AdminPage {
                 detailInfo.setText(section.intakeName() + "  ·  semester "
                         + section.currentSemester()
                         + (section.isGroup() ? "  ·  elective group of " + section.baseName()
-                        : "") + "  ·  " + own.size() + " course(s)  ·  " + scheduled + " of "
+                        : "") + "  ·  " + UIUtils.count(own.size(), "course") + "  ·  " + scheduled + " of "
                         + required + " weekly classes scheduled");
                 updateGuarded();
             }
@@ -463,9 +463,9 @@ public final class SectionsPage extends AdminPage {
         JTextField name = AdminUI.field(24);
         name.setText(section.name());
         FormDialog form = new FormDialog(context, "Rename " + section.name(), "Rename");
-        form.addWide(AdminDialogs.text("The new name is used on all " + section.courses()
-                + " offered course(s) and " + section.classes() + " timetable class(es)"
-                + (groups > 0 ? ", and its " + groups + " elective group(s) are renamed with "
+        form.addWide(AdminDialogs.text("The new name is used on all " + UIUtils.count(section.courses(), "offered course")
+                + " and " + UIUtils.count(section.classes(), "timetable class")
+                + (groups > 0 ? ", and its " + UIUtils.count(groups, "elective group") + " are renamed with "
                 + "it (" + section.name() + " G1 becomes <new name> G1)" : "") + "."));
         form.addField("Section name", name);
         form.onSubmit(new FormDialog.Submit() {
@@ -474,7 +474,7 @@ public final class SectionsPage extends AdminPage {
                 int renamed = context.portal().sections().rename(section.id(), name.getText());
                 return renamed == 0 ? "The name did not change."
                         : section.name() + " renamed to " + name.getText().trim()
-                        + (renamed > 1 ? " (with " + (renamed - 1) + " elective group(s))" : "")
+                        + (renamed > 1 ? " (with " + UIUtils.count((renamed - 1), "elective group") + ")" : "")
                         + ".";
             }
         });
@@ -500,13 +500,12 @@ public final class SectionsPage extends AdminPage {
                 classes += row.classes();
             }
         }
-        String what = section.name() + (groups > 0 ? " and its " + groups
-                + " elective group(s)" : "");
+        String what = section.name() + (groups > 0 ? " and its " + UIUtils.count(groups, "elective group") : "");
         String message = offered == 0 && classes == 0
                 ? "Delete " + what + "? Nothing is offered to it."
-                : "Delete " + what + "?\n\nThis also withdraws " + offered + " offered course(s) "
-                + "with their teacher assignments and deletes " + classes + " timetable "
-                + "class(es). The courses stay in the curriculum. This cannot be undone.";
+                : "Delete " + what + "?\n\nThis also withdraws " + UIUtils.count(offered, "offered course") + " "
+                + "with their teacher assignments and deletes " + UIUtils.count(classes, "timetable class")
+                + ". The courses stay in the curriculum. This cannot be undone.";
         if (!AdminDialogs.confirm(context.window(), "Delete section", message, "Delete",
                 true)) {
             return;
@@ -519,8 +518,7 @@ public final class SectionsPage extends AdminPage {
         }, new Then<Integer>() {
             @Override
             public void accept(Integer removed) {
-                success(what + " deleted" + (removed > 0 ? " with " + removed
-                        + " class(es)." : "."));
+                success(what + " deleted" + (removed > 0 ? " with " + UIUtils.count(removed, "class") + "." : "."));
                 loadSections(null);
             }
         });
@@ -585,8 +583,8 @@ public final class SectionsPage extends AdminPage {
         CourseOffering offering = row.offering();
         String message = "Withdraw " + offering.courseCode() + " from "
                 + offering.sectionName() + "?"
-                + (row.scheduledSessions() > 0 ? "\n\nIts " + row.scheduledSessions()
-                + " timetable class(es) are deleted too." : "")
+                + (row.scheduledSessions() > 0 ? "\n\nIts " + UIUtils.count(row.scheduledSessions(), "timetable class")
+                + " are deleted too." : "")
                 + " The course stays in the curriculum.";
         if (!AdminDialogs.confirm(context.window(), "Withdraw course", message, "Withdraw",
                 true)) {
@@ -601,7 +599,7 @@ public final class SectionsPage extends AdminPage {
             @Override
             public void accept(Integer removed) {
                 success(offering.courseCode() + " withdrawn from " + offering.sectionName()
-                        + (removed > 0 ? " with " + removed + " class(es)." : "."));
+                        + (removed > 0 ? " with " + UIUtils.count(removed, "class") + "." : "."));
                 loadSections(null);
             }
         });

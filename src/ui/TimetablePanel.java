@@ -38,24 +38,24 @@ public final class TimetablePanel extends JPanel {
     private final CustomButton adminButton = CustomButton.secondary("Admin");
 
     public TimetablePanel() {
-        super(new BorderLayout(0, 10));
+        super(new BorderLayout(0, 12));
         setOpaque(true);
         setBackground(UIUtils.BACKGROUND);
-        setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
+        setBorder(BorderFactory.createEmptyBorder(20, 20, 16, 20));
 
         JPanel header = new JPanel(new BorderLayout(0, 8));
         header.setOpaque(false);
 
-        JPanel titleRow = new JPanel(new BorderLayout(14, 0));
+        JPanel titleRow = new JPanel(new BorderLayout(16, 0));
         titleRow.setOpaque(false);
         JPanel titles = new JPanel(new BorderLayout(0, 0));
         titles.setOpaque(false);
-        JLabel title = new JLabel("Weekly Timetable");
+        JLabel title = new JLabel("Weekly timetable");
         title.setFont(UIUtils.font(22, Font.BOLD));
         title.setForeground(UIUtils.TEXT);
         summary.setFont(UIUtils.font(13, Font.PLAIN));
         summary.setForeground(UIUtils.MUTED);
-        summary.setBorder(BorderFactory.createEmptyBorder(6, 16, 0, 0));
+        summary.setBorder(BorderFactory.createEmptyBorder(8, 16, 0, 0));
         titles.add(title, BorderLayout.WEST);
         titles.add(summary, BorderLayout.CENTER);
         titleRow.add(titles, BorderLayout.CENTER);
@@ -87,11 +87,11 @@ public final class TimetablePanel extends JPanel {
 
         JScrollPane gridScroll = new JScrollPane(grid);
         Theme.styleScrollPane(gridScroll);
-        RoundedPanel gridCard = new RoundedPanel(new BorderLayout(), UIUtils.SURFACE, 14);
-        gridCard.setBorder(BorderFactory.createEmptyBorder(6, 4, 4, 8));
+        RoundedPanel gridCard = new RoundedPanel(new BorderLayout(), UIUtils.SURFACE, 12);
+        gridCard.setBorder(BorderFactory.createEmptyBorder(8, 4, 4, 8));
         gridCard.add(gridScroll, BorderLayout.CENTER);
 
-        JPanel body = new JPanel(new SplitLayout(GRID_SHARE, 14));
+        JPanel body = new JPanel(new SplitLayout(GRID_SHARE, 16));
         body.setOpaque(false);
         body.add(gridCard);
         body.add(courseList);
@@ -137,19 +137,19 @@ public final class TimetablePanel extends JPanel {
     public void setSummary(String text, boolean hasClashes) {
         summary.setText(text);
         summary.setToolTipText(text.isBlank() ? null : text);
-        summary.setForeground(hasClashes ? new Color(252, 165, 165) : UIUtils.MUTED);
+        summary.setForeground(hasClashes ? UIUtils.ERROR_TEXT : UIUtils.MUTED);
     }
 
     private static JComponent buildLegend() {
         JPanel legend = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 8));
         legend.setOpaque(false);
         legend.add(legendItem(UIUtils.THEORY, "Theory"));
-        legend.add(Box.createHorizontalStrut(14));
+        legend.add(Box.createHorizontalStrut(16));
         legend.add(legendItem(UIUtils.LAB, "Lab"));
-        legend.add(Box.createHorizontalStrut(14));
+        legend.add(Box.createHorizontalStrut(16));
         legend.add(legendItem(UIUtils.CLASH, "Clash"));
-        legend.add(Box.createHorizontalStrut(14));
-        legend.add(legendItem(UIUtils.OFFERED, "Offered slot (while dragging)"));
+        legend.add(Box.createHorizontalStrut(16));
+        legend.add(legendItem(UIUtils.OFFERED, "Free slot while dragging"));
         return legend;
     }
 
@@ -161,14 +161,14 @@ public final class TimetablePanel extends JPanel {
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
                         RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(color);
-                g.fillRoundRect(0, (getHeight() - 12) / 2, 12, 12, 4, 4);
+                g.fillRoundRect(0, (getHeight() - 8) / 2, 8, 8, 8, 8);
                 g.dispose();
                 super.paintComponent(graphics);
             }
         };
         label.setFont(UIUtils.font(12, Font.PLAIN));
         label.setForeground(UIUtils.MUTED);
-        label.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 0));
+        label.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 0));
         return label;
     }
 

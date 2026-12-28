@@ -144,21 +144,21 @@ public final class DashboardPage extends AdminPage {
                         "Fit timetable");
                 form.addWide(AdminDialogs.text("Classes run in whole periods of 1 h 30 min "
                         + "starting at 09:00, 10:30, 12:00, 13:30 and 15:00. This lengthens "
-                        + plan.parts().size() + " course part(s) to whole periods and moves "
+                        + UIUtils.count(plan.parts().size(), "course part") + " to whole periods and moves "
                         + plan.classesMoved() + " of " + plan.classes() + " classes to the "
                         + "nearest period where their section and teacher are free (the same "
                         + "day when possible). Combined classes move together; classes already "
                         + "on the periods stay. "
                         + (plan.clashes().isEmpty() ? "Every class finds a free period."
-                        : plan.clashes().size() + " class(es) find no free period and are "
+                        : UIUtils.count(plan.clashes().size(), "class") + " find no free period and are "
                         + "listed first.") + " Everything is saved in one step."));
                 form.addWide(scroll);
                 form.onSubmit(new FormDialog.Submit() {
                     @Override
                     public String run() throws Exception {
                         PeriodFitService.Plan done = context.portal().periodFit().apply();
-                        return done.classesMoved() + " class(es) moved and " + done.parts().size()
-                                + " course part(s) lengthened"
+                        return UIUtils.count(done.classesMoved(), "class") + " moved and " + UIUtils.count(done.parts().size(), "course part")
+                                + " lengthened"
                                 + (done.clashes().isEmpty() ? "." : "; " + done.clashes().size()
                                 + " need a new time (see Timetable Slots).");
                     }

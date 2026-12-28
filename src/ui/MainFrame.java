@@ -266,14 +266,14 @@ public final class MainFrame extends JFrame {
                     }
                     refresh();
                     if (snapshotSelection.isEmpty()) {
-                        showMessage("Select courses on the left to build your timetable.", Kind.INFO);
+                        showMessage("Select courses on the left to build your timetable", Kind.INFO);
                     } else if (result.clashFree()) {
                         ScheduleMetrics metrics = result.metrics();
-                        showMessage("Optimal timetable: " + snapshotSelection.size()
-                                + " course(s) over " + metrics.activeDays() + " day(s), "
+                        showMessage("Optimal timetable: " + UIUtils.count(snapshotSelection.size(), "course")
+                                + " over " + UIUtils.count(metrics.activeDays(), "day") + ", "
                                 + metrics.idleGapMinutes() + " min of gaps, "
                                 + UIUtils.formatTime(metrics.earliestStart()) + "–"
-                                + UIUtils.formatTime(metrics.latestFinish()) + ".",
+                                + UIUtils.formatTime(metrics.latestFinish()),
                                 Kind.SUCCESS);
                     } else {
                         showMessage(result.problem(), Kind.ERROR);
@@ -382,7 +382,7 @@ public final class MainFrame extends JFrame {
         timetablePanel.grid().setData(catalog, items, clashes.keys());
         timetablePanel.grid().setEmptyMessage(catalog == null
                 ? "Choose a session and intake year to load courses."
-                : "Select courses on the left to build your timetable.");
+                : "Select courses on the left to build your timetable");
         ArrayList<TimetableSlot> options = catalog == null ? new ArrayList<>()
                 : placementService.availableOptions(current, catalog, selected);
         timetablePanel.courseList().setData(catalog, current, selected, clashes, options);
@@ -404,9 +404,9 @@ public final class MainFrame extends JFrame {
             days.add(item.slot().dayOfWeek());
         }
         String summary = catalog == null ? " "
-                : selected.size() + " course(s)  |  " + credits + " credit hours  |  "
-                + days.size() + " day(s)  |  "
-                + (clashes.isEmpty() ? "no clashes" : clashes.size() + " clashing class(es)");
+                : UIUtils.count(selected.size(), "course") + "  ·  " + UIUtils.count(credits, "credit hour")
+                + "  ·  " + UIUtils.count(days.size(), "day") + "  ·  "
+                + (clashes.isEmpty() ? "no clashes" : clashes.size() + " clashing");
         timetablePanel.setSummary(summary, !clashes.isEmpty());
 
         timetablePanel.undoButton().setEnabled(history.canUndo());

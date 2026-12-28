@@ -76,7 +76,7 @@ public final class AdvisorChatPanel extends JPanel {
     public AdvisorChatPanel() {
         super(new BorderLayout());
         setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder(16, 0, 14, 14));
+        setBorder(BorderFactory.createEmptyBorder(20, 0, 16, 16));
         int screenWidth = Toolkit.getDefaultToolkit().getScreenSize().width;
         expandedWidth = Math.max(330, Math.min(420, (int) (screenWidth * 0.22)));
         setPreferredSize(new Dimension(expandedWidth, 100));
@@ -97,8 +97,8 @@ public final class AdvisorChatPanel extends JPanel {
             }
         });
         wire();
-        appendNote("Hi, I'm Fasha! Ask me whether to drop or continue a course, which electives to"
-                + " pick, or why your timetable clashes. I use the courses and timetable on"
+        appendNote("Ask whether to drop or continue a course, which electives to"
+                + " pick, or why your timetable clashes. I read the courses and timetable on"
                 + " screen and only advise: you make the changes yourself.\n"
                 + "Your course list and timetable are sent to Google"
                 + " Gemini to answer.");
@@ -140,7 +140,7 @@ public final class AdvisorChatPanel extends JPanel {
     }
 
     private void buildDrawer() {
-        drawer.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        drawer.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         JPanel header = new JPanel(new BorderLayout(8, 0));
         header.setOpaque(false);
@@ -148,7 +148,7 @@ public final class AdvisorChatPanel extends JPanel {
         title.setFont(UIUtils.font(16, Font.BOLD));
         title.setForeground(UIUtils.TEXT);
         header.add(title, BorderLayout.CENTER);
-        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         headerActions.setOpaque(false);
         newChatButton.setToolTipText("Forget this conversation and start again");
         hideButton.setToolTipText("Close Fasha (the conversation is kept)");
@@ -160,7 +160,7 @@ public final class AdvisorChatPanel extends JPanel {
         chat.setEditable(false);
         chat.setBackground(UIUtils.BACKGROUND);
         chat.setForeground(UIUtils.TEXT);
-        chat.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        chat.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         chat.setFont(UIUtils.font(13, Font.PLAIN));
         JScrollPane scroll = new JScrollPane(chat);
         Theme.styleScrollPane(scroll);
@@ -178,7 +178,7 @@ public final class AdvisorChatPanel extends JPanel {
 
         JPanel statusRow = new JPanel(new BorderLayout(8, 0));
         statusRow.setOpaque(false);
-        status.setFont(UIUtils.font(11, Font.PLAIN));
+        status.setFont(UIUtils.font(12, Font.PLAIN));
         status.setForeground(UIUtils.MUTED);
         statusRow.add(status, BorderLayout.CENTER);
         checkAgainButton.setToolTipText("Read .env again after adding GEMINI_API_KEY");
@@ -420,7 +420,7 @@ public final class AdvisorChatPanel extends JPanel {
 
     private void appendMessage(boolean fromUser, String text) {
         appendText(fromUser ? "You\n" : "Fasha\n",
-                style(fromUser ? UIUtils.ACCENT : UIUtils.SUCCESS, 12, true, false));
+                style(fromUser ? UIUtils.MUTED : UIUtils.ACCENT, 12, true, false));
         if (fromUser) {
             appendText(text + "\n\n", style(UIUtils.TEXT, 13, false, false));
         } else {
@@ -436,7 +436,7 @@ public final class AdvisorChatPanel extends JPanel {
     }
 
     private void appendError(String text) {
-        appendText(text + "\n\n", style(new Color(252, 165, 165), 12, false, false));
+        appendText(text + "\n\n", style(UIUtils.ERROR_TEXT, 12, false, false));
         scrollToEnd();
     }
 
@@ -513,10 +513,8 @@ public final class AdvisorChatPanel extends JPanel {
     private static SimpleAttributeSet style(Color color, int size, boolean bold, boolean italic) {
         SimpleAttributeSet attributes = new SimpleAttributeSet();
         StyleConstants.setForeground(attributes, color);
-        StyleConstants.setFontFamily(attributes, "Segoe UI");
+        StyleConstants.setFontFamily(attributes, bold ? "Segoe UI Semibold" : "Segoe UI");
         StyleConstants.setFontSize(attributes, size);
-        StyleConstants.setBold(attributes, bold);
-        StyleConstants.setItalic(attributes, italic);
         return attributes;
     }
 

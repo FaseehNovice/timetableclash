@@ -23,7 +23,7 @@ public final class PlaceholderField extends JTextField {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setColor(UIUtils.MUTED);
-            g.setFont(getFont().deriveFont(Font.ITALIC));
+            g.setFont(getFont());
             int y = (getHeight() - g.getFontMetrics().getHeight()) / 2
                     + g.getFontMetrics().getAscent();
             g.drawString(placeholder, getInsets().left, y);

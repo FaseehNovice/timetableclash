@@ -63,7 +63,7 @@ Otherwise `switchSection`:
 
 Rejected if the target belongs to another course or the source class is no longer in the timetable; otherwise the same as `placeCourse`.
 
-### `availableOptions(timetable, catalog, selectedIds)`: the "Other Option" rows
+### `availableOptions(timetable, catalog, selectedIds)`: the "Other option" rows
 
 For each selected course: group its slots by section; skip sections already in use; keep a section if **none** of its classes overlaps the classes of the *other* courses. The result is sorted by course order, section, theory before lab, day and time.
 

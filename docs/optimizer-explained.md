@@ -53,7 +53,7 @@ So one day fewer always beats any realistic amount of gap or lateness: 10,000 po
 ## After it finishes
 
 - The best timetable appears on the grid.
-- **Other Option** rows (`PlacementService.availableOptions`) list sections of your courses that would also fit without a clash. They weren't chosen only because they score worse. Drag one onto the grid to switch to that section.
+- **Other option** rows (`PlacementService.availableOptions`) list sections of your courses that would also fit without a clash. They weren't chosen only because they score worse. Drag one onto the grid to switch to that section.
 - Every change is recorded on the undo stack, so undo and redo work.
 
 ## In one sentence

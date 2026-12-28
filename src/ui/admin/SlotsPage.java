@@ -51,8 +51,8 @@ import java.util.Comparator;
 import java.util.function.Consumer;
 
 public final class SlotsPage extends AdminPage {
-    private static final Color ERROR_TEXT = new Color(252, 165, 165);
-    private static final Color OK_TEXT = new Color(134, 239, 172);
+    private static final Color ERROR_TEXT = UIUtils.ERROR_TEXT;
+    private static final Color OK_TEXT = UIUtils.SUCCESS;
 
     private final IntakeSelector selector = new IntakeSelector(false, false);
     private static final int HINT_HEIGHT = 118;
@@ -531,7 +531,7 @@ public final class SlotsPage extends AdminPage {
                 }
                 notOffered.setText(waiting == 0 ? "All offered" : waiting + " not offered");
                 notOffered.setToolTipText(waiting == 0 ? "Every curriculum course of semester "
-                        + semester + " is offered" : waiting + " curriculum course(s) of semester "
+                        + semester + " is offered" : UIUtils.count(waiting, "curriculum course") + " of semester "
                         + semester + " are not offered to any section yet");
                 setSubtitle(intake.name() + "  ·  semester " + semester);
                 fillSections();
@@ -1014,7 +1014,7 @@ public final class SlotsPage extends AdminPage {
     private void showProblems(ArrayList<String> found) {
         if (found.isEmpty()) {
             problems.setForeground(OK_TEXT);
-            problems.setText("✓ Fits: no clashes.");
+            problems.setText("Fits: no clashes");
             return;
         }
         StringBuilder text = new StringBuilder();

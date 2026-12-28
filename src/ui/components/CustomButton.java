@@ -19,11 +19,11 @@ public final class CustomButton extends JButton {
 
     public CustomButton(String text, Color color) {
         super(text);
-        hoverColor = UIUtils.blend(Color.WHITE, color, 0.15);
+        hoverColor = UIUtils.blend(Color.WHITE, color, 0.08);
         setForeground(UIUtils.TEXT);
         setBackground(color);
-        setFont(UIUtils.font(12, java.awt.Font.BOLD));
-        setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
+        setFont(UIUtils.font(13, java.awt.Font.BOLD));
+        setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 16));
         setFocusPainted(false);
         setBorderPainted(false);
         setContentAreaFilled(false);
@@ -45,7 +45,11 @@ public final class CustomButton extends JButton {
             base = UIUtils.SURFACE;
         }
         g.setColor(base);
-        g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+        g.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+        if (isFocusOwner()) {
+            g.setColor(UIUtils.ACCENT);
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+        }
         g.dispose();
         setForeground(isEnabled() ? UIUtils.TEXT : UIUtils.BORDER);
         super.paintComponent(graphics);

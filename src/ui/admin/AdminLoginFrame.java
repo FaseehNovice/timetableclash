@@ -73,7 +73,7 @@ public final class AdminLoginFrame extends JFrame {
         add(content, username, 12);
         add(content, AdminUI.caption("Password"), 4);
         add(content, password, 14);
-        message.setForeground(new Color(252, 165, 165));
+        message.setForeground(UIUtils.ERROR_TEXT);
         message.setColumns(30);
         add(content, message, 12);
         JPanel buttons = AdminUI.transparent(new BorderLayout());
@@ -130,7 +130,7 @@ public final class AdminLoginFrame extends JFrame {
 
     private void showMessage(String text, boolean error) {
         message.setText(text);
-        message.setForeground(error ? new Color(252, 165, 165) : UIUtils.MUTED);
+        message.setForeground(error ? UIUtils.ERROR_TEXT : UIUtils.MUTED);
         pack();
         setSize(Math.max(getWidth(), 900), Math.max(getHeight(), 640));
     }

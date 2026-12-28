@@ -472,12 +472,12 @@ public final class OfferingsPage extends AdminPage {
                 String message = "Withdraw " + offering.label() + "? Its teacher assignments "
                         + "are removed and the course goes back to \"Not offered\".";
                 if (classes > 0) {
-                    message += "\n\nIt has " + classes + " class(es) in the timetable. They "
+                    message += "\n\nIt has " + UIUtils.count(classes, "class") + " in the timetable. They "
                             + "will be DELETED too, and students will no longer see them in "
                             + "the optimizer.";
                 }
                 if (!AdminDialogs.confirm(context.window(), "Withdraw offering", message,
-                        classes > 0 ? "Withdraw and delete " + classes + " class(es)"
+                        classes > 0 ? "Withdraw and delete " + UIUtils.count(classes, "class")
                                 : "Withdraw", true)) {
                     return;
                 }
@@ -490,7 +490,7 @@ public final class OfferingsPage extends AdminPage {
                     @Override
                     public void accept(Integer removed) {
                         success(offering.label() + " withdrawn"
-                                + (removed > 0 ? "; " + removed + " class(es) deleted." : "."));
+                                + (removed > 0 ? "; " + UIUtils.count(removed, "class") + " deleted." : "."));
                         loadRows(null);
                     }
                 });
@@ -622,7 +622,7 @@ public final class OfferingsPage extends AdminPage {
             int moved = context.portal().offerings().saveAssignments(row.offering().id(), parts,
                     teachers);
             return "Teachers saved for " + row.offering().label()
-                    + (moved > 0 ? "; " + moved + " scheduled class(es) moved to the new "
+                    + (moved > 0 ? "; " + UIUtils.count(moved, "scheduled class") + " moved to the new "
                     + "teacher." : ".");
         }
 
@@ -687,10 +687,9 @@ public final class OfferingsPage extends AdminPage {
                         grid.setFree(new ArrayList<>());
                         grid.setSlots(partClasses, clash);
                         conflicts.setText(clashCount == 0
-                                ? others.size() + " other class(es) this week. "
+                                ? UIUtils.count(others.size(), "other class") + " this week. "
                                 + (partClasses.isEmpty() ? "This part has no classes yet."
-                                : "No clash with this part's " + partClasses.size()
-                                + " class(es).")
+                                : "No clash with this part's " + UIUtils.count(partClasses.size(), "class") + ".")
                                 : clashCount + " of this part's classes clash with "
                                 + teacher.name() + "'s timetable (red). Saving will be refused.");
                         conflicts.setForeground(clashCount == 0 ? UIUtils.MUTED

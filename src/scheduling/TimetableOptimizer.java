@@ -41,11 +41,11 @@ public final class TimetableOptimizer {
         }
 
         ArrayList<TimetableItem> fallback = bestEffort(tasks, byLabTheory);
-        String problem = "No clash-free timetable exists for this selection;"
-                + " clashing classes are shown in red.";
+        String problem = "No clash-free timetable for this selection. Clashes are shown in red";
         int missing = tasks.size() - fallback.size();
         if (missing > 0) {
-            problem += " " + missing + " class(es) have no slot and could not be placed.";
+            problem += ". " + (missing == 1 ? "1 class has" : missing + " classes have")
+                    + " no slot and could not be placed";
         }
         return new OptimizationResult(new Timetable(fallback),
                 ScheduleScorer.score(fallback), false, problem);

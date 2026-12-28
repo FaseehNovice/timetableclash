@@ -62,8 +62,8 @@ if (search.best != null) {
     return new OptimizationResult(search.best, search.bestMetrics, true, null);
 }
 ArrayList<TimetableItem> fallback = bestEffort(tasks, byLabTheory);
-String problem = "No clash-free timetable exists for this selection; clashing classes are shown in red.";
-… + " n class(es) have no slot and could not be placed." when some task got nothing
+String problem = "No clash-free timetable for this selection. Clashes are shown in red";
+… + ". n classes have no slot and could not be placed" when some task got nothing
 return new OptimizationResult(new Timetable(fallback), ScheduleScorer.score(fallback), false, problem);
 ```
 

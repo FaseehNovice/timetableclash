@@ -219,7 +219,7 @@ public final class CoursesPage extends AdminPage {
                         withoutParts++;
                     }
                 }
-                setSubtitle(rows.size() + " course(s)  ·  " + withoutParts
+                setSubtitle(UIUtils.count(rows.size(), "course") + "  ·  " + withoutParts
                         + " without session requirements");
                 if (keep != null) {
                     for (int i = 0; i < table.getRowCount(); i++) {
@@ -321,14 +321,13 @@ public final class CoursesPage extends AdminPage {
             AdminDialogs.message(context.window(), "Course in use", row.course().code()
                     + " is in " + row.curriculumEntries() + " curriculum entr"
                     + (row.curriculumEntries() == 1 ? "y" : "ies") + " and has "
-                    + row.timetableSlots() + " timetable class(es).\n\nRemove it from those "
+                    + UIUtils.count(row.timetableSlots(), "timetable class") + ".\n\nRemove it from those "
                     + "curricula (Curriculum screen) and its classes first.", true);
             return;
         }
         if (!AdminDialogs.confirm(context.window(), "Delete course", "Delete "
                 + row.course().code() + " – " + row.course().title()
-                + (row.sessionParts() > 0 ? " and its " + row.sessionParts()
-                + " lab/theory part(s)" : "") + "? This cannot be undone.", "Delete", true)) {
+                + (row.sessionParts() > 0 ? " and its " + UIUtils.count(row.sessionParts(), "lab/theory part") : "") + "? This cannot be undone.", "Delete", true)) {
             return;
         }
         run("Deleting course…", new Job<Integer>() {
@@ -340,7 +339,7 @@ public final class CoursesPage extends AdminPage {
             @Override
             public void accept(Integer removedParts) {
                 success(row.course().code() + " deleted"
-                        + (removedParts > 0 ? " with " + removedParts + " part(s)." : "."));
+                        + (removedParts > 0 ? " with " + UIUtils.count(removedParts, "part") + "." : "."));
                 refresh();
             }
         });

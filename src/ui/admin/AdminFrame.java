@@ -109,7 +109,7 @@ public final class AdminFrame extends JFrame implements AdminContext {
         sidebar.setBackground(UIUtils.BACKGROUND);
         sidebar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 0, 1, UIUtils.SURFACE_LIGHT),
-                BorderFactory.createEmptyBorder(18, 16, 16, 16)));
+                BorderFactory.createEmptyBorder(20, 16, 16, 16)));
         sidebar.setPreferredSize(new Dimension(220, 600));
 
         JPanel top = new JPanel();
@@ -120,7 +120,7 @@ public final class AdminFrame extends JFrame implements AdminContext {
         top.add(title);
         JLabel who = AdminUI.muted("Signed in as " + portal.session().username());
         who.setAlignmentX(LEFT_ALIGNMENT);
-        who.setBorder(BorderFactory.createEmptyBorder(4, 0, 18, 0));
+        who.setBorder(BorderFactory.createEmptyBorder(4, 0, 20, 0));
         top.add(who);
         JPanel nav = new JPanel();
         nav.setOpaque(false);
@@ -234,7 +234,7 @@ public final class AdminFrame extends JFrame implements AdminContext {
             this.key = key;
             this.label = label;
             setOpaque(false);
-            setFont(UIUtils.font(13, Font.BOLD));
+            setFont(UIUtils.font(13, Font.PLAIN));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setAlignmentX(LEFT_ALIGNMENT);
             MouseAdapter mouse = new MouseAdapter() {
@@ -288,7 +288,7 @@ public final class AdminFrame extends JFrame implements AdminContext {
             g.setFont(UIUtils.font(13, selected ? Font.BOLD : Font.PLAIN));
             g.setColor(selected || hover ? UIUtils.TEXT : UIUtils.MUTED);
             FontMetrics metrics = g.getFontMetrics();
-            g.drawString(label, 14, (h - metrics.getHeight()) / 2 + metrics.getAscent());
+            g.drawString(label, 12, (h - metrics.getHeight()) / 2 + metrics.getAscent());
             g.dispose();
         }
     }

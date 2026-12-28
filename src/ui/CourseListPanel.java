@@ -49,8 +49,9 @@ public final class CourseListPanel extends JPanel {
     private static final int DELETE_COLUMN = 0;
     private static final int COURSE_COLUMN = 1;
     private static final int CH_COLUMN = 2;
+    private static final int TIME_COLUMN = 5;
     private static final String STATUS_SELECTED = "Selected";
-    private static final String STATUS_OPTION = "Other Option";
+    private static final String STATUS_OPTION = "Other option";
 
     private enum Kind { HEADER, PLACED, UNPLACED, OPTION, INFO }
 
@@ -67,23 +68,23 @@ public final class CourseListPanel extends JPanel {
     private int hoverDeleteRow = -1;
 
     public CourseListPanel() {
-        super(new BorderLayout(0, 6));
+        super(new BorderLayout(0, 8));
         setOpaque(false);
 
-        JPanel header = new JPanel(new BorderLayout(10, 0));
+        JPanel header = new JPanel(new BorderLayout(12, 0));
         header.setOpaque(false);
-        JLabel title = new JLabel("Course List");
+        JLabel title = new JLabel("Course list");
         title.setFont(UIUtils.font(16, Font.BOLD));
         title.setForeground(UIUtils.TEXT);
         subtitle.setFont(UIUtils.font(12, Font.PLAIN));
         subtitle.setForeground(UIUtils.MUTED);
-        subtitle.setText("Drag any row onto a highlighted timetable slot to swap it in.");
+        subtitle.setText("Drag a row onto a highlighted slot to swap it in");
         header.add(title, BorderLayout.WEST);
         header.add(subtitle, BorderLayout.CENTER);
         add(header, BorderLayout.NORTH);
 
         table.setModel(model);
-        table.setRowHeight(26);
+        table.setRowHeight(28);
         table.setFont(UIUtils.font(12, Font.PLAIN));
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
@@ -185,14 +186,13 @@ public final class CourseListPanel extends JPanel {
                 }
             }
             ArrayList<TimetableItem> items = timetable.items();
-            rows.add(new Row(Kind.HEADER, 0, cells("SELECTED COURSES  ·  "
-                    + selectedCourses.size() + " course(s), "
-                    + items.size() + " class(es)"
-                    + (clashes.isEmpty() ? "" : "  ·  " + clashes.size()
-                    + " class(es) clashing")), false));
+            rows.add(new Row(Kind.HEADER, 0, cells("Selected  ·  "
+                    + UIUtils.count(selectedCourses.size(), "course") + ", "
+                    + UIUtils.count(items.size(), "class")
+                    + (clashes.isEmpty() ? "" : "  ·  " + clashes.size() + " clashing")), false));
             if (selectedCourses.isEmpty()) {
                 rows.add(new Row(Kind.INFO, 0,
-                        cells("No courses selected yet. Click a course card or drag it onto the timetable."),
+                        cells("No courses selected yet. Click a course card or drag it onto the timetable"),
                         false));
             }
             for (Course course : selectedCourses) {
@@ -236,12 +236,12 @@ public final class CourseListPanel extends JPanel {
                 }
             }
 
-            rows.add(new Row(Kind.HEADER, 0, cells("AVAILABLE OPTIONS  ·  "
-                    + options.size() + " clash-free class(es) in other sections, not chosen"
-                    + " because the optimizer preferred earlier, more compact (left-aligned) slots"), false));
+            rows.add(new Row(Kind.HEADER, 0, cells("Other options  ·  "
+                    + UIUtils.count(options.size(), "clash-free class") + " in other sections,"
+                    + " passed over for earlier, more compact slots"), false));
             if (options.isEmpty()) {
                 rows.add(new Row(Kind.INFO, 0,
-                        cells("No other section fits the selected courses without a clash."),
+                        cells("No other section fits the selected courses without a clash"),
                         false));
             }
             for (TimetableSlot slot : options) {
@@ -329,11 +329,11 @@ public final class CourseListPanel extends JPanel {
                 boolean header = row.kind() == Kind.HEADER;
                 g.setColor(header ? UIUtils.BACKGROUND : UIUtils.SURFACE);
                 g.fillRect(rect.x, rect.y, rect.width, rect.height);
-                g.setFont(header ? UIUtils.font(11, Font.BOLD) : UIUtils.font(12, Font.ITALIC));
-                g.setColor(header ? UIUtils.ACCENT : UIUtils.MUTED);
+                g.setFont(UIUtils.font(12, header ? Font.BOLD : Font.PLAIN));
+                g.setColor(UIUtils.MUTED);
                 FontMetrics metrics = g.getFontMetrics();
                 g.drawString(UIUtils.ellipsize(row.cells()[0], metrics, rect.width - 20),
-                        rect.x + 10,
+                        rect.x + 12,
                         rect.y + (rect.height - metrics.getHeight()) / 2 + metrics.getAscent());
             }
             g.dispose();
@@ -347,22 +347,22 @@ public final class CourseListPanel extends JPanel {
                                                        int rowIndex, int column) {
             JLabel label = (JLabel) super.getTableCellRendererComponent(
                     source, value, selected, false, rowIndex, column);
-            label.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+            label.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
             label.setIcon(null);
             Row row = rows.get(rowIndex);
             Color background = UIUtils.SURFACE;
             Color foreground = UIUtils.TEXT;
-            Font font = UIUtils.font(12, column == COURSE_COLUMN ? Font.BOLD : Font.PLAIN);
+            Font font = column == CH_COLUMN || column == TIME_COLUMN
+                    ? UIUtils.mono(12) : UIUtils.font(12, column == COURSE_COLUMN ? Font.BOLD : Font.PLAIN);
             switch (row.kind()) {
                 case PLACED -> {
                     if (row.clash()) {
                         background = UIUtils.CLASH_ROW;
                         if (column == COLUMNS.length - 1) {
-                            foreground = new Color(254, 202, 202);
-                            font = UIUtils.font(12, Font.BOLD);
+                            foreground = UIUtils.ERROR_TEXT;
                         }
                     } else if (column == COLUMNS.length - 1) {
-                        foreground = UIUtils.SUCCESS;
+                        foreground = UIUtils.MUTED;
                     }
                 }
                 case UNPLACED -> {
@@ -372,8 +372,7 @@ public final class CourseListPanel extends JPanel {
                 }
                 case OPTION -> {
                     background = UIUtils.blend(UIUtils.BACKGROUND, UIUtils.SURFACE, 0.35);
-                    foreground = column == COLUMNS.length - 1
-                            ? UIUtils.ACCENT : new Color(203, 213, 225);
+                    foreground = column == COLUMNS.length - 1 ? UIUtils.ACCENT : UIUtils.MUTED;
                     if (column == COURSE_COLUMN) {
                         font = UIUtils.font(12, Font.PLAIN);
                     }
@@ -411,12 +410,12 @@ public final class CourseListPanel extends JPanel {
             label.setOpaque(true);
             label.setBackground(UIUtils.BACKGROUND);
             label.setForeground(UIUtils.MUTED);
-            label.setFont(UIUtils.font(11, Font.BOLD));
+            label.setFont(UIUtils.font(12, Font.PLAIN));
             label.setHorizontalAlignment(column == CH_COLUMN || column == DELETE_COLUMN
                     ? SwingConstants.CENTER : SwingConstants.LEFT);
             label.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(0, 0, 1, 0, UIUtils.BORDER),
-                    BorderFactory.createEmptyBorder(5, 6, 5, 6)));
+                    BorderFactory.createEmptyBorder(4, 8, 4, 8)));
             return label;
         }
     }
@@ -433,7 +432,7 @@ public final class CourseListPanel extends JPanel {
         public void paintIcon(Component component, Graphics graphics, int x, int y) {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(hover ? new Color(248, 113, 113) : UIUtils.MUTED);
+            g.setColor(hover ? UIUtils.ERROR_TEXT : UIUtils.MUTED);
             g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             g.translate(x, y);
             g.drawLine(1, 3, 13, 3);

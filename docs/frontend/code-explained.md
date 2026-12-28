@@ -179,7 +179,7 @@ Recomputes everything derived from `current` and pushes it to all views (see [fl
 | `setIntakes(list)` | Fills the Year box with the distinct `year`s of intakes whose name starts with FA or SP (collected in a `HashSet<Integer>`, then sorted newest first). `updatingCombos = true` stops the box change from firing `intakeChanged` while filling. |
 | `intakeChanged()` | Finds the intake with the chosen year whose `season()` is the chosen Fall/Spring, then calls the intake listener, or reports that there's no such intake. |
 | `setCatalog(catalog, initial)` | Creates a `CourseCard` per course with one shared `Consumer<CourseCard>` (an anonymous class calling `toggle(card)`) as its click handler, sets the "FA24 · BS Computer Science · Semester 5" label, then `rebuildCards()` |
-| `rebuildCards()` | Clears the list and re-adds the cards that match the search text, grouped: CORE (compulsory), ELECTIVE, then EARLIER SEMESTER n in semester order (a `HashMap<Integer, ArrayList<CourseCard>>` whose keys are sorted). Shows "No course matches your search." when empty. |
+| `rebuildCards()` | Clears the list and re-adds the cards that match the search text, grouped: Core (compulsory), Elective, then Earlier: semester n in semester order (a `HashMap<Integer, ArrayList<CourseCard>>` whose keys are sorted). Shows "No course matches your search" when empty. |
 | `toggle(card)` | Adds or removes the id, repaints the card, updates the status, `fireSelection()` |
 | `selectCompulsory()` / `clearSelection()` | The two buttons. Both end in `fireSelection()`. |
 | `fireSelection()` | Sends a **copy** of the selection to `MainFrame` |
@@ -213,7 +213,7 @@ The transfer handler is created with an anonymous `Supplier<String>` whose `get(
 1. Rounded background: blue tint if selected, lighter on hover.
 2. If selected: blue outline and a 4 px blue stripe on the left.
 3. The handle: a separator line and three horizontal strokes, brighter on hover.
-4. Text on one line: course name (bold, left), credit hours, teacher (right). The course name gets priority for space. The teacher keeps at least about 100 px, and both are shortened with "…" (`UIUtils.ellipsize`) if needed.
+4. Text on one line: course name (left), credit hours in Consolas, teacher (right). The course name gets priority for space. The teacher keeps at least about 100 px, and both are shortened with "…" (`UIUtils.ellipsize`) if needed.
 
 ---
 
@@ -221,7 +221,7 @@ The transfer handler is created with an anonymous `Supplier<String>` whose `get(
 
 [TimetablePanel.java](../../src/ui/TimetablePanel.java)
 
-Builds the header (title, summary label, four buttons), the legend (Theory, Lab, Clash, Offered slot) and the notification bar, then puts the grid (in a `JScrollPane` inside a `RoundedPanel`) and the course list into a custom `SplitLayout`:
+Builds the header (title, summary label, four buttons), the legend (Theory, Lab, Clash, Free slot while dragging) and the notification bar, then puts the grid (in a `JScrollPane` inside a `RoundedPanel`) and the course list into a custom `SplitLayout`:
 
 ```java
 int topHeight = (int) Math.round(height * share);   // share = 0.60
@@ -230,7 +230,7 @@ course list → (0, topHeight + gap, width, height - topHeight)
 ```
 A fixed 60/40 split means the grid never jumps in size when messages or rows change.
 
-`setSummary(text, hasClashes)` shows the "6 course(s)  |  18 credit hours  |  …" line, in light red when there are clashes. The getters (`grid()`, `courseList()`, `optimizeButton()`, …) let `MainFrame` reach the parts.
+`setSummary(text, hasClashes)` shows the "6 courses  ·  18 credit hours  ·  …" line, in light red when there are clashes. The getters (`grid()`, `courseList()`, `optimizeButton()`, …) let `MainFrame` reach the parts.
 
 ---
 
@@ -299,7 +299,7 @@ While dragging, these are all of the dragged course's slots that aren't already 
 
 ### `paintBlock`
 
-Color: red if in the clash set, purple for LAB, otherwise blue. It draws a darker 4 px stripe on the left and a light-red border for clashes. Text is clipped to the block, up to four lines: course title, teacher, "section name · time", and "CLASH". Lines that don't fit are skipped.
+Color: red if in the clash set, muted teal for LAB, otherwise ink blue. It draws a lighter 3 px bar on the left and a light-red border for clashes. Text is clipped to the block, up to four lines: course title, teacher, "section name · time" (time in Consolas), and "Clash". Lines that don't fit are skipped.
 
 ### Dragging a block (drag source)
 
@@ -337,17 +337,17 @@ Each row is `Row(kind, courseId, cells, clash)`, kept in an `ArrayList<Row>`, wi
 
 | Kind | Shown as | Status |
 |---|---|---|
-| `HEADER` | "SELECTED COURSES · 6 course(s), 14 class(es) · 2 class(es) clashing" and "AVAILABLE OPTIONS · …", painted across the full width | |
+| `HEADER` | "Selected · 6 courses, 14 classes · 2 clashing" and "Other options · …", painted across the full width | |
 | `PLACED` | one row per placed class, red background if clashing, with 🗑 | `Selected` |
 | `UNPLACED` | a selected course with no class placed, with 🗑 | `Selected` |
-| `OPTION` | a class of another section that would fit, dimmer | `Other Option` |
+| `OPTION` | a class of another section that would fit, dimmer | `Other option` |
 | `INFO` | italic hint, e.g. "No courses selected yet…" | |
 
 `setData(...)` rebuilds the rows: the selected courses in catalog order, and for each, its classes sorted theory before lab, then by weekday and time. Then the header and options. It ends with `fireTableDataChanged()` so the table redraws.
 
 ### Painting
 
-- `RowRenderer` colors each cell by row kind: red background for clashes, bold red status text, green "Selected", sky-blue "Other Option", and a blend with blue for the selected (highlighted) row. For the 🗑 column on PLACED and UNPLACED rows it shows a `TrashIcon` instead of text, red when hovered.
+- `RowRenderer` colors each cell by row kind: dark red background and light red status text for clashes, grey "Selected", light blue "Other option", CH and Time in Consolas, and a blend with blue for the selected (highlighted) row. For the 🗑 column on PLACED and UNPLACED rows it shows a `TrashIcon` instead of text, red when hovered.
 - `ListTable.paintComponent` paints HEADER and INFO rows over the whole row width after the normal table painting, because a `JTable` normally can't span cells.
 - `TrashIcon` draws the bin with Java2D lines: lid, handle, can body and two ribs.
 
@@ -405,4 +405,4 @@ A small `TransferHandler`:
 | `CustomButton` | Paints its own rounded background, lighter on hover and dimmed when disabled. `secondary(text)` is the low-emphasis variant. |
 | `RoundedPanel` | Fills a rounded rectangle behind its children |
 | `Theme` | `apply()` switches to the cross-platform Metal look-and-feel and overrides `UIManager` colors, fonts and borders. The standard scroll bars get dark colours through `UIManager` (`ScrollBar.thumb`, `ScrollBar.track`, …), and the light Ocean thumb gradient is switched off. `styleScrollPane` removes the border, sets 16 px scroll steps and gives the arrow buttons a mid-tone; `styleCombo` styles combo boxes. |
-| `UIUtils` | Palette constants. `font(size, style)` (Segoe UI). `formatTime` ("09:00"). `timeRange`. `titleCase` ("MONDAY" → "Monday"). `sessionLabel` ("THEORY" → "Theory"). (The day order, MONDAY = 0 … SATURDAY = 5, is `TeachingDay.indexOf`.) `blend` and `alpha` for colors. `ellipsize` shortens text with "…" to fit a pixel width. |
+| `UIUtils` | Palette constants. `font(size, style)` (Segoe UI; `Font.BOLD` gives Segoe UI Semibold and italic is ignored). `mono(size)` (Consolas, for times and credit hours). `count(n, noun)` ("1 course", "3 classes"). `formatTime` ("09:00"). `timeRange`. `titleCase` ("MONDAY" → "Monday"). `sessionLabel` ("THEORY" → "Theory"). (The day order, MONDAY = 0 … SATURDAY = 5, is `TeachingDay.indexOf`.) `blend` and `alpha` for colors. `ellipsize` shortens text with "…" to fit a pixel width. |

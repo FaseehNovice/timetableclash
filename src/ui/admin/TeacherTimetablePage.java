@@ -249,12 +249,12 @@ public final class TeacherTimetablePage extends AdminPage {
                 for (FreePeriod period : free) {
                     freeMinutes += period.minutes();
                 }
-                summary.setText(week.size() + " class(es)  ·  " + (week.size() - labs)
+                summary.setText(UIUtils.count(week.size(), "class") + "  ·  " + (week.size() - labs)
                         + " theory, " + labs + " lab  ·  " + hours(minutes)
-                        + " teaching over " + days.size() + " day(s)  ·  "
+                        + " teaching over " + UIUtils.count(days.size(), "day") + "  ·  "
                         + hours(freeMinutes) + " available"
-                        + (combined > 0 ? "  ·  " + combined + " combined class pair(s)" : "")
-                        + (clash.isEmpty() ? "" : "  ·  " + clash.size() + " clashing class(es)")
+                        + (combined > 0 ? "  ·  " + UIUtils.count(combined, "combined class pair") : "")
+                        + (clash.isEmpty() ? "" : "  ·  " + UIUtils.count(clash.size(), "clashing class"))
                         + (chosen.isPlaceholder() ? "  ·  TBA is a placeholder, not a person"
                         : ""));
                 summary.setForeground(clash.isEmpty() ? UIUtils.MUTED

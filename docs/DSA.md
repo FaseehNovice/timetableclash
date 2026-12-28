@@ -132,7 +132,7 @@ Snapshots (`EditSnapshot`) never change after they are made, so the same object 
 
 - `clashes.keys()` = the classes that clash with something (painted red by the grid).
 - `clashes.get(item)` = what it clashes with (used by the course list to mark a row).
-- `clashes.size()` = the "n clashing class(es)" in the summary.
+- `clashes.size()` = the "n clashing" in the summary.
 
 ## 7. The optimizer's search structures
 

@@ -34,7 +34,7 @@ public abstract class AdminPage extends JPanel {
         this.context = context;
         setOpaque(true);
         setBackground(UIUtils.BACKGROUND);
-        setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
+        setBorder(BorderFactory.createEmptyBorder(20, 20, 16, 20));
 
         JPanel titleRow = AdminUI.transparent(new BorderLayout(16, 0));
         JPanel titles = AdminUI.transparent(new BorderLayout(0, 0));
@@ -42,7 +42,7 @@ public abstract class AdminPage extends JPanel {
         subtitle.setText(subtitleText);
         subtitle.setFont(UIUtils.font(13, Font.PLAIN));
         subtitle.setForeground(UIUtils.MUTED);
-        subtitle.setBorder(BorderFactory.createEmptyBorder(6, 16, 0, 0));
+        subtitle.setBorder(BorderFactory.createEmptyBorder(8, 16, 0, 0));
         titles.add(subtitle, BorderLayout.CENTER);
         titleRow.add(titles, BorderLayout.WEST);
         titleRow.add(statusSlot, BorderLayout.CENTER);

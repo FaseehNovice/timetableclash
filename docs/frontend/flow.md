@@ -67,7 +67,7 @@ Triggered by: loading an intake, clicking a course card, "Select all core", "Cle
         ├─ refresh()                                         → step 8
         └─ message:
              no courses   → "Select courses on the left…" (blue)
-             clash-free   → "Optimal timetable: 6 course(s) over 4 day(s), 30 min of gaps, 09:00–14:00." (green)
+             clash-free   → "Optimal timetable: 6 courses over 4 days, 30 min of gaps, 09:00–14:00" (green)
              not possible → "No clash-free timetable exists…" (red)
 ```
 
@@ -77,7 +77,7 @@ Triggered by: loading an intake, clicking a course card, "Select all core", "Cle
 [EDT] CourseCard.mouseReleased (not on the ≡ handle, didn't move more than 4 px)
         └─ onToggle → CourseSelectionPanel.toggle(card)
               ├─ add or remove the id in its own `selected` set ; repaint the card
-              ├─ update "N course(s) selected · M credit hours"
+              ├─ update "N courses selected · M credit hours"
               └─ fireSelection() → selectionListener → MainFrame:
                     selected = new set ; optimize()   → step 3
 ```
@@ -166,7 +166,7 @@ grid.setEmptyMessage(...)
 options = placementService.availableOptions(current, catalog, selected)
 courseList.setData(catalog, current, selected, clashes, options)
 selectionPanel.setTeachers(...)                           card shows the teacher actually placed
-summary = "6 course(s)  |  18 credit hours  |  4 day(s)  |  no clashes"
+summary = "6 courses  ·  18 credit hours  ·  4 days  ·  no clashes"
 enable/disable Undo, Redo, Reset, Optimize
 ```
 

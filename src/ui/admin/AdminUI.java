@@ -56,7 +56,7 @@ public final class AdminUI {
 
     public static JLabel caption(String text) {
         JLabel label = new JLabel(sentenceCase(text));
-        label.setFont(UIUtils.font(11, Font.BOLD));
+        label.setFont(UIUtils.font(12, Font.PLAIN));
         label.setForeground(UIUtils.MUTED);
         return label;
     }
@@ -105,8 +105,8 @@ public final class AdminUI {
     }
 
     public static RoundedPanel gridCard(JComponent grid) {
-        RoundedPanel card = new RoundedPanel(new BorderLayout(), UIUtils.SURFACE, 14);
-        card.setBorder(BorderFactory.createEmptyBorder(6, 4, 4, 8));
+        RoundedPanel card = new RoundedPanel(new BorderLayout(), UIUtils.SURFACE, 12);
+        card.setBorder(BorderFactory.createEmptyBorder(8, 4, 4, 8));
         card.add(grid, BorderLayout.CENTER);
         return card;
     }
@@ -173,7 +173,7 @@ public final class AdminUI {
                             RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                     g.setFont(UIUtils.font(12, Font.ITALIC));
                     g.setColor(UIUtils.MUTED);
-                    g.drawString(text == null ? "Nothing to show." : text.toString(), 12, 24);
+                    g.drawString(text == null ? "Nothing to show" : text.toString(), 12, 24);
                     g.dispose();
                 }
             }
@@ -294,7 +294,7 @@ public final class AdminUI {
                                                        int row, int column) {
             Pill pill = value instanceof Pill p ? p : null;
             super.getTableCellRendererComponent(table, value, selected, false, row, column);
-            setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+            setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
             setFont(UIUtils.font(12, Font.PLAIN));
             setForeground(pill == null ? UIUtils.TEXT : readable(pill.color()));
             setBackground(selected ? table.getSelectionBackground() : UIUtils.SURFACE);
@@ -311,7 +311,7 @@ public final class AdminUI {
                                                        boolean selected, boolean focus,
                                                        int row, int column) {
             super.getTableCellRendererComponent(table, value, false, false, row, column);
-            setFont(UIUtils.font(11, Font.BOLD));
+            setFont(UIUtils.font(12, Font.PLAIN));
             setForeground(UIUtils.MUTED);
             setBackground(UIUtils.BACKGROUND);
             setOpaque(true);
@@ -321,7 +321,7 @@ public final class AdminUI {
                     ? SwingConstants.RIGHT : SwingConstants.LEFT);
             setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(0, 0, 1, 0, UIUtils.BORDER),
-                    BorderFactory.createEmptyBorder(5, 6, 5, 6)));
+                    BorderFactory.createEmptyBorder(4, 8, 4, 8)));
             return this;
         }
     }

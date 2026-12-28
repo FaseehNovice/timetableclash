@@ -7,22 +7,24 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 public final class UIUtils {
-    public static final Color BACKGROUND = new Color(15, 23, 42);
-    public static final Color SURFACE = new Color(30, 41, 59);
-    public static final Color SURFACE_LIGHT = new Color(51, 65, 85);
-    public static final Color BORDER = new Color(71, 85, 105);
-    public static final Color PRIMARY = new Color(59, 130, 246);
-    public static final Color ACCENT = new Color(56, 189, 248);
-    public static final Color TEXT = new Color(248, 250, 252);
-    public static final Color MUTED = new Color(148, 163, 184);
-    public static final Color SUCCESS = new Color(34, 197, 94);
-    public static final Color WARNING = new Color(245, 158, 11);
-    public static final Color DANGER = new Color(239, 68, 68);
-    public static final Color THEORY = new Color(37, 99, 235);
-    public static final Color LAB = new Color(124, 58, 237);
-    public static final Color CLASH = new Color(220, 38, 38);
-    public static final Color CLASH_ROW = new Color(127, 29, 29);
-    public static final Color OFFERED = new Color(20, 184, 166);
+    // Graphite ramp: the chrome stays neutral so the timetable blocks carry the color.
+    public static final Color BACKGROUND = new Color(0x141415);
+    public static final Color SURFACE = new Color(0x19191B);
+    public static final Color SURFACE_LIGHT = new Color(0x232325);
+    public static final Color BORDER = new Color(0x34343A);
+    public static final Color PRIMARY = new Color(0x3867C9);
+    public static final Color ACCENT = new Color(0x8DB0F2);
+    public static final Color TEXT = new Color(0xEDEDED);
+    public static final Color MUTED = new Color(0xA1A1A6);
+    public static final Color SUCCESS = new Color(0x4CC38A);
+    public static final Color WARNING = new Color(0xD9A441);
+    public static final Color DANGER = new Color(0xC4373C);
+    public static final Color ERROR_TEXT = new Color(0xFF9592);
+    public static final Color THEORY = new Color(0x2D4F86);
+    public static final Color LAB = new Color(0x2B645E);
+    public static final Color CLASH = new Color(0xB8383D);
+    public static final Color CLASH_ROW = new Color(0x3A1C1E);
+    public static final Color OFFERED = new Color(0x5FB3A9);
 
     private static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("HH:mm");
@@ -30,8 +32,21 @@ public final class UIUtils {
     private UIUtils() {
     }
 
+    // Bold becomes Semibold and italic is dropped, so hierarchy comes from size and color.
     public static Font font(int size, int style) {
-        return new Font("Segoe UI", style, size);
+        return (style & Font.BOLD) != 0
+                ? new Font("Segoe UI Semibold", Font.PLAIN, size)
+                : new Font("Segoe UI", Font.PLAIN, size);
+    }
+
+    // Times and credit hours, set like a printed schedule.
+    public static Font mono(int size) {
+        return new Font("Consolas", Font.PLAIN, size);
+    }
+
+    // "1 course", "3 classes": no more "course(s)".
+    public static String count(int n, String noun) {
+        return n + " " + (n == 1 ? noun : noun + (noun.endsWith("s") ? "es" : "s"));
     }
 
     public static String formatTime(LocalTime time) {

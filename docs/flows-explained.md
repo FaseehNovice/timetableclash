@@ -102,7 +102,7 @@ It's written to be read from top to bottom. Part 1 explains every word used late
 
 **Best effort timetable.** When no clash-free timetable is possible, the optimizer builds the one with the **fewest** clashes instead.
 
-**Other Option.** A class from a **different section** of one of your selected courses that would fit into your current timetable without causing a clash. The optimizer didn't pick it because it makes the timetable less compact, but you could switch to it.
+**Other option.** A class from a **different section** of one of your selected courses that would fit into your current timetable without causing a clash. The optimizer didn't pick it because it makes the timetable less compact, but you could switch to it.
 
 **Undo history.** The program remembers every version of your timetable on two **stacks** (undo and redo), so you can step back (undo) and forward (redo).
 
@@ -184,7 +184,7 @@ It's written to be read from top to bottom. Part 1 explains every word used late
 | `CourseCard` | One course in the left list: name, credit hours, teacher, and a drag handle `≡` on the right. |
 | `TimetablePanel` | The **right side**: title, summary line, the Optimize, Undo, Redo, **Admin** (opens the administration login, see [admin-portal.md](admin-portal.md)) and Reset buttons, the colour legend, the message bar, the grid and the list. |
 | `TimetableGrid` | The **weekly grid**: Monday to Saturday down the side, 09:00 to 20:00 across the top, with coloured class blocks. It sits in a scroll pane (`JScrollPane`) and scrolls if the window is small. |
-| `CourseListPanel` | The **table under the grid**: every class of your selected courses, plus the "Other Option" classes. Has the bin icon. |
+| `CourseListPanel` | The **table under the grid**: every class of your selected courses, plus the "Other option" classes. Has the bin icon. |
 | `NotificationComponent` | The **message bar** (green, blue, amber or red) that shows what just happened. |
 | `TimetableService` | Backend: loads an intake's data from the database and runs the optimizer. |
 | `TimetableOptimizer` | Backend: **the optimizer**, which searches for the best timetable. |
@@ -192,7 +192,7 @@ It's written to be read from top to bottom. Part 1 explains every word used late
 | `ConflictDetector` | Backend: answers "do these two classes overlap?" and "do they need the same teacher?" |
 | `ScheduleScorer` | Backend: calculates a timetable's score. |
 | `ClashAnalyzer` | Backend: finds all clashing classes in a timetable. |
-| `PlacementService` | Backend: applies drag-and-drop changes and finds "Other Option" classes. |
+| `PlacementService` | Backend: applies drag-and-drop changes and finds "Other option" classes. |
 | `TimetableEditHistory` | Backend: the undo/redo memory (two stacks). |
 | `DatabaseRepository`, `IntakeDAO`, `CourseDAO`, `TimetableSlotDAO` | Backend: read data from MySQL. |
 | `DatabaseConfig`, `DatabaseConnection` | Backend: know where the database is and open connections to it. |
@@ -314,7 +314,7 @@ No program code runs during compiling. It's only translation.
    - **If it worked:**
      - Stores the catalog.
      - **Selects nothing.** Every course starts unticked; you choose them yourself.
-     - **`CourseSelectionPanel.setCatalog()`** builds one **`CourseCard`** per course. Each card shows the course name, credit hours and the "main" teacher, which **`CourseCatalog.primaryTeacher()`** works out as the teacher who teaches most of that course's classes, with lectures counting three times as much as labs. It writes the intake summary (e.g. "FA24 · BS Computer Science · Semester 5"). Then **`CourseSelectionPanel.rebuildCards()`** puts the cards on screen in groups: **CORE**, **ELECTIVE**, then **EARLIER SEMESTER 1, 2, …** Selected cards are drawn blue (none at first).
+     - **`CourseSelectionPanel.setCatalog()`** builds one **`CourseCard`** per course. Each card shows the course name, credit hours and the "main" teacher, which **`CourseCatalog.primaryTeacher()`** works out as the teacher who teaches most of that course's classes, with lectures counting three times as much as labs. It writes the intake summary (e.g. "FA24 · BS Computer Science · Semester 5"). Then **`CourseSelectionPanel.rebuildCards()`** puts the cards on screen in groups: **Core**, **Elective**, then **Earlier: semester 1, 2, …** Selected cards get a lighter surface and a blue bar on the left (none at first).
      - Marks this as a "fresh start" for the undo history (`freshHistory = true`).
      - Calls **`MainFrame.optimize()`**. Go to Flow 5.
 
@@ -342,8 +342,8 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
    - **`refresh()`** updates the whole screen (Flow 19).
    - Shows a message (Flow 20):
      - no courses selected → blue: "Select courses on the left to build your timetable."
-     - clash-free → green: "Optimal timetable: 6 course(s) over 4 day(s), 30 min of gaps, 09:00–14:00." The numbers come from the timetable's `ScheduleMetrics`, and the times are formatted by **`UIUtils.formatTime()`**.
-     - no clash-free timetable possible → red: "No clash-free timetable exists for this selection; clashing classes are shown in red." It may add "N class(es) have no slot and could not be placed."
+     - clash-free → green: "Optimal timetable: 6 courses over 4 days, 30 min of gaps, 09:00–14:00" The numbers come from the timetable's `ScheduleMetrics`, and the times are formatted by **`UIUtils.formatTime()`**.
+     - no clash-free timetable possible → red: "No clash-free timetable for this selection. Clashes are shown in red". It may add ". N classes have no slot and could not be placed".
    - If the background job crashed: red "Optimization failed: (reason)". **`MainFrame.rootMessage()`** digs out the real underlying reason from the error.
 
 ## Flow 6: How the optimizer finds the best timetable
@@ -414,7 +414,7 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
 2. **`CourseSelectionPanel.toggle(card)`**:
    - If the course was selected, it's removed from the left panel's list of selected courses. If it wasn't, it's added.
    - **`CourseCard.setSelected()`** redraws the card: blue with a stripe when selected, plain when not.
-   - **`CourseSelectionPanel.updateStatus()`** updates the line at the bottom: "6 course(s) selected · 18 credit hours" (green), or "No courses selected".
+   - **`CourseSelectionPanel.updateStatus()`** updates the line at the bottom: "6 courses selected · 18 credit hours", or "No courses selected".
    - **`CourseSelectionPanel.fireSelection()`** tells the main window "the selection changed", passing a copy of the selected course ids.
 
 3. **The selection listener in `MainFrame`** (set up in `wire()`) stores the new selection and calls **`MainFrame.optimize()`**. Everything from Flow 5 step 1 onwards happens.
@@ -435,7 +435,7 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
 ## Flow 10: Typing in the search box
 
 1. Every time the text changes (a letter typed or deleted), the search box's listener calls **`CourseSelectionPanel.rebuildCards()`**.
-2. **`rebuildCards()`** removes all cards from the list and puts back only those whose **title or code contains the typed text** (upper and lower case don't matter), still grouped into CORE, ELECTIVE and EARLIER SEMESTER n. If none match, it shows "No course matches your search."
+2. **`rebuildCards()`** removes all cards from the list and puts back only those whose **title or code contains the typed text** (upper and lower case don't matter), still grouped into Core, Elective and Earlier: semester n. If none match, it shows "No course matches your search".
 3. **Nothing else changes.** The selection, timetable and optimizer are untouched. Searching only hides cards from view. While the box is empty, **`PlaceholderField.paintComponent()`** draws the grey hint "Search courses…".
 
 ## Flow 11: The "Optimize" button
@@ -455,7 +455,7 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
 2. **Entering the grid. `TimetableGrid.DropListener.dragEnter()`** (`src/ui/TimetableGrid.java`):
    - **`TimetableGrid.read()`** gets the text and **`DragPayload.decode()`** turns it back into a payload. If the text isn't one of ours (for example text dragged from another program), the drag is refused.
    - Remembers what's being dragged (`activeDrag`), works out which slot is under the mouse (**`slotAt()`**, step 3), and calls `repaint()`.
-   - While painting, **`TimetableGrid.offeredSlots()`** lists **every slot of the dragged course that isn't already on your timetable**, from all sections. **`TimetableGrid.paintComponent()`** draws each as a **teal dashed box** labelled e.g. "Theory · 09:00–10:30". These are the only places you can drop.
+   - While painting, **`TimetableGrid.offeredSlots()`** lists **every slot of the dragged course that isn't already on your timetable**, from all sections. **`TimetableGrid.paintComponent()`** draws each as a **light teal dashed box** labelled e.g. "Theory · 09:00–10:30". These are the only places you can drop.
 
 3. **Moving over the grid. `DropListener.dragOver()`** runs every time the mouse moves:
    - **`TimetableGrid.slotAt(point)`** turns the mouse position into a day (from the height: which row) and a time (from the width: which half-hour column). It then looks for a slot of the dragged course on that day that covers that time. If several match, it prefers one not already on the timetable, then the one whose start is closest to the mouse.
@@ -499,13 +499,13 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
 
 ## Flow 13: Dragging a row from the course list onto the timetable
 
-**What you do:** press on a row in the table under the grid (a "Selected" row or an "Other Option" row), drag it onto the grid, and release on a highlighted slot.
+**What you do:** press on a row in the table under the grid (a "Selected" row or an "Other option" row), drag it onto the grid, and release on a highlighted slot.
 
 1. The table has dragging switched on. When you start dragging, its **`PayloadTransferHandler`** asks **`CourseListPanel.selectedPayload()`** for the payload:
-   - For a heading row ("SELECTED COURSES", "AVAILABLE OPTIONS") or a hint row, it gives nothing, so **no drag happens**.
+   - For a heading row ("Selected", "Other options") or a hint row, it gives nothing, so **no drag happens**.
    - For a course row, it gives **`DragPayload.course(courseId)`**, the same kind of payload as a course card.
 2. From here everything is **exactly Flow 12, from step 2**: the grid highlights all of that course's offered slots, and dropping calls `MainFrame.handleDrop()` → `PlacementService.placeCourse()` → `switchSection()`.
-3. Typical use: drag an **"Other Option"** row onto its highlighted slot to switch that course to the other section.
+3. Typical use: drag an **"Other option"** row onto its highlighted slot to switch that course to the other section.
 
 ## Flow 14: Dragging a class block that is already on the timetable
 
@@ -576,22 +576,22 @@ This is Flow 11 (the Optimize button), started automatically after an intake loa
 2. **Update the grid.** **`TimetableGrid.setData(catalog, items, clashing)`** stores the classes and which of them clash, then repaints. **`setEmptyMessage()`** sets the text shown when the grid is empty ("Choose a session and intake year to load courses." if no intake, else "Select courses on the left to build your timetable."). When the grid paints itself:
    - **`paintGridLines()`** draws the day names (shading every other row), a line every half hour (stronger on the hour), and the hour labels across the top. The size of every column and row is recalculated from the grid's current size (**`slotWidth()`**, **`rowHeight()`**, **`xFor()`**, **`slotRect()`**). The grid is inside a plain `JScrollPane`, which stretches it to fill the space; only when the window is too small for a readable grid does it keep its minimum size, and then the standard scroll bars appear.
    - **`computeLayout()`** decides each block's rectangle. Classes that overlap are split into "lanes" (each gets part of the row's height, stacked) so you can see and grab both.
-   - **`paintBlock()`** draws each class: **blue** for lectures, **purple** for labs, **red** with a light-red border for clashes. Inside it writes the course title, the teacher, "section · time", and "CLASH" for clashes, as many lines as fit.
+   - **`paintBlock()`** draws each class: **ink blue** for lectures, **muted teal** for labs, **red** with a light-red border for clashes. Inside it writes the course title, the teacher, "section · time" (time in Consolas), and "Clash" for clashes, as many lines as fit.
 
 3. **Find other options.** **`PlacementService.availableOptions(timetable, catalog, selected)`**: for each selected course, it looks at every **other** section of that course and asks whether **all** of that section's classes avoid **every other course's** classes. The sections that fit are collected and sorted (by course, section, lectures before labs, weekday, time).
 
 4. **Update the course list.** **`CourseListPanel.setData(catalog, timetable, selected, clashes, options)`** rebuilds the table rows:
-   - A heading row: "SELECTED COURSES · 6 course(s), 14 class(es)", with "· 2 class(es) clashing" added if there are clashes.
+   - A heading row: "Selected · 6 courses, 14 classes", with "· 2 clashing" added if there are clashes.
    - If nothing is selected, a hint row: "No courses selected yet. Click a course card or drag it onto the timetable."
    - For each selected course (in the left panel's order): if it has no class on the timetable, one row with "-" for type, day and time. Otherwise one row per class, lectures before labs, then by day and time. All have the status **"Selected"** and a **bin icon**. Clashing rows get a **dark red** background.
-   - A heading row: "AVAILABLE OPTIONS · N clash-free class(es) in other sections, not chosen because the optimizer preferred earlier, more compact (left-aligned) slots".
+   - A heading row: "Other options · N clash-free classes in other sections, passed over for earlier, more compact slots".
    - If there are none, a hint row: "No other section fits the selected courses without a clash."
-   - One row per option with status **"Other Option"**, in dimmer colours.
+   - One row per option with status **"Other option"**, in dimmer colours.
    - The table is then redrawn: **`RowRenderer`** colours each cell, **`ListTable.paintComponent()`** draws heading and hint rows across the full width, **`TrashIcon.paintIcon()`** draws the bin, and **`CourseListPanel.doLayout()`** gives each column its share of the width.
 
 5. **Update the teachers on the cards.** **`MainFrame.teachers()`** works out, for every course, the teacher of its **placed lecture** (or lab, if it has only a lab), or the "main" teacher (**`CourseCatalog.primaryTeacher()`**) if it isn't placed. **`CourseSelectionPanel.setTeachers()`** → **`CourseCard.setTeacher()`** shows that name on each card.
 
-6. **Update the summary line** at the top right, through **`TimetablePanel.setSummary()`**, e.g. "6 course(s)  |  18 credit hours  |  4 day(s)  |  no clashes". It's shown in light red when there are clashes ("…  |  2 clashing class(es)").
+6. **Update the summary line** at the top right, through **`TimetablePanel.setSummary()`**, e.g. "6 courses  ·  18 credit hours  ·  4 days  ·  no clashes". It's shown in light red when there are clashes ("…  ·  2 clashing").
 
 7. **Switch buttons on or off:**
    - **Undo:** only if there's something to undo (**`TimetableEditHistory.canUndo()`**).
@@ -688,7 +688,7 @@ Each background job **writes down the counter's value when it starts**. In its `
 | `PlacementService.placeCourse()` | Handles dropping a course on a slot (checks, then switch). | 12, 13, 14 |
 | `PlacementService.moveItem()` | Handles dropping a class block on a slot. | 14 |
 | `PlacementService.switchSection()` | Moves a whole course to another section and builds the message. | 12, 13, 14 |
-| `PlacementService.availableOptions()` | Finds "Other Option" classes. | 19 |
+| `PlacementService.availableOptions()` | Finds "Other option" classes. | 19 |
 | `PlacementService.sections()` / `shortDay()` | Group a course's slots by section / "Mon". | 12, 19 |
 | `TimetableEditHistory.reset()` | Starts the undo history over. | 3, 4, 5 |
 | `TimetableEditHistory.push()` | Saves a new version on the undo stack (empties the redo stack). | 5, 11, 12, 15, 18 |
@@ -725,7 +725,7 @@ Each background job **writes down the counter's value when it starts**. In its `
 | `CourseSelectionPanel.selectCompulsory()` / `clearSelection()` | The two buttons. | 8, 9 |
 | `CourseSelectionPanel.fireSelection()` | Tells the main window the selection changed. | 7, 8, 9 |
 | `CourseSelectionPanel.setSelectedSilently()` | Updates the cards without triggering the optimizer. | 12, 15, 16, 17, 18 |
-| `CourseSelectionPanel.updateStatus()` | "N course(s) selected · M credit hours". | 7, 8, 9 |
+| `CourseSelectionPanel.updateStatus()` | "N courses selected · M credit hours". | 7, 8, 9 |
 | `CourseSelectionPanel.setTeachers()` | Updates the teacher shown on cards. | 19 |
 | `CourseCard` mouse functions / `onHandle()` | Tell a click from a drag. | 7, 12, 21 |
 | `CourseCard.snapshot()` | Picture of the card for dragging. | 12 |
@@ -759,9 +759,9 @@ Each background job **writes down the counter's value when it starts**. In its `
 | "There is no Spring intake for 2027. Choose another session or year." | left panel | No intake for that session and year | 4 |
 | "Could not load courses: …" | red | Loading an intake failed (e.g. the database stopped) | 4 |
 | "Select courses on the left to build your timetable." | blue | Optimized with no course selected | 5, 9 |
-| "Optimal timetable: N course(s) over D day(s), G min of gaps, 09:00–14:00." | green | Clash-free timetable found | 5, 7, 8, 11 |
-| "No clash-free timetable exists for this selection; clashing classes are shown in red." | red | Impossible to avoid clashes | 5, 7, 8, 11 |
-| "N class(es) have no slot and could not be placed." | red (added) | Some class has no slot at all | 5 |
+| "Optimal timetable: N courses over D days, G min of gaps, 09:00–14:00" | green | Clash-free timetable found | 5, 7, 8, 11 |
+| "No clash-free timetable for this selection. Clashes are shown in red" | red | Impossible to avoid clashes | 5, 7, 8, 11 |
+| ". N classes have no slot and could not be placed" | red (added) | Some class has no slot at all | 5 |
 | "Optimization failed: …" | red | Unexpected error in the optimizer | 5 |
 | "X is not offered at that time. Drop it on one of the highlighted slots." | amber | Dropped outside a highlighted slot | 12, 13, 14 |
 | "X is already scheduled in that slot." | amber | Dropped on the class it already has | 12, 13, 14 |

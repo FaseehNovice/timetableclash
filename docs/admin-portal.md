@@ -48,16 +48,16 @@ ADMIN_PASSWORD=choose-a-password
 | Curriculum | Program → intake → semester (or all semesters). Add a course, change its semester or compulsory/elective type, remove it. |
 | Offerings & Teachers | Every curriculum course of the semester, offered or not: code, title, semester, intake, section, teacher(s), assignment status, scheduled classes. Offer a course to a section, assign a teacher to each part (with that teacher's week shown and clashes marked), rename a section, withdraw an offering. Search and status filter. |
 | Timetable Slots | The timetable manager; see below. |
-| Teacher Timetable | One teacher's week: classes (theory blue, lab purple, clashes red, combined classes drawn once) on a plain grid, with the classes and the free class periods as tables below. Click a class in the grid (or double-click it in the table) to open it in Timetable Slots and move or delete it. |
+| Teacher Timetable | One teacher's week: classes (theory ink blue, lab muted teal, clashes red, combined classes drawn once) on a plain grid, with the classes and the free class periods as tables below. Click a class in the grid (or double-click it in the table) to open it in Timetable Slots and move or delete it. |
 
 ### Look
 
 The portal uses the optimizer's own design language rather than a generic dashboard style:
 
 - Flat pages on the dark background. Only the week grids sit on the rounded surface panel the optimizer uses for its timetable.
-- Records are tables with the optimizer's course-list metrics: 26 px rows, 12 pt text, thin row lines, mixed-case 11 pt bold headers, a blue selected row. Status is coloured text (green done, amber partly, red missing), not badges.
+- Records are tables with the optimizer's course-list metrics: 28 px rows, 12 pt text, thin row lines, mixed-case 12 pt headers, a blue selected row. Status is coloured text (green done, amber partly, red missing), not badges.
 - Captions and headers are in sentence case; colour is used only for meaning (theory, lab, clash, busy, status).
-- The sidebar is a plain list; the selected page is a lighter row in bold.
+- The sidebar is a plain list; the selected page is a lighter row in Semibold.
 - Each page header is one row: title and summary on the left, notifications in the middle, buttons on the right.
 
 Every database call runs in a `SwingWorker`. While it runs the busy indicator spins and the screen's buttons are disabled, so nothing can be submitted twice. Success and error messages appear in the notification bar; rule violations stay inside the form so they can be corrected.

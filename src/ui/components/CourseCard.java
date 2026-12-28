@@ -38,7 +38,7 @@ public final class CourseCard extends JComponent {
         this.teacher = teacher;
         setOpaque(false);
         updateToolTip();
-        setFont(UIUtils.font(13, java.awt.Font.BOLD));
+        setFont(UIUtils.font(13, java.awt.Font.PLAIN));
         transferHandler = new PayloadTransferHandler(new Supplier<String>() {
             @Override
             public String get() {
@@ -148,7 +148,7 @@ public final class CourseCard extends JComponent {
     @Override
     public Dimension getPreferredSize() {
         FontMetrics metrics = getFontMetrics(getFont());
-        return new Dimension(260, metrics.getHeight() + 12);
+        return new Dimension(260, 36);
     }
 
     @Override
@@ -171,36 +171,35 @@ public final class CourseCard extends JComponent {
         int w = getWidth();
         int h = getHeight();
 
-        g.setColor(selected
-                ? UIUtils.blend(UIUtils.PRIMARY, UIUtils.SURFACE, hover ? 0.38 : 0.28)
-                : hover ? UIUtils.SURFACE_LIGHT : UIUtils.SURFACE);
-        g.fillRoundRect(0, 0, w, h, 10, 10);
+        g.setColor(selected || hover ? UIUtils.SURFACE_LIGHT : UIUtils.SURFACE);
+        g.fillRoundRect(0, 0, w, h, 8, 8);
         if (selected) {
+            g.setColor(UIUtils.alpha(UIUtils.TEXT, 20));
+            g.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
             g.setColor(UIUtils.PRIMARY);
-            g.setStroke(new BasicStroke(1.2f));
-            g.drawRoundRect(0, 0, w - 1, h - 1, 10, 10);
-            g.fillRoundRect(0, 0, 4, h, 4, 4);
+            g.fillRoundRect(0, 8, 3, h - 16, 3, 3);
         }
 
         int handleX = w - HANDLE_WIDTH;
         g.setColor(UIUtils.alpha(UIUtils.BORDER, 160));
-        g.drawLine(handleX, 5, handleX, h - 5);
+        g.drawLine(handleX, 8, handleX, h - 8);
         g.setColor(handleHover ? UIUtils.TEXT : UIUtils.MUTED);
-        g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         int cx = handleX + HANDLE_WIDTH / 2;
         int cy = h / 2;
-        for (int offset = -5; offset <= 5; offset += 5) {
-            g.drawLine(cx - 6, cy + offset, cx + 6, cy + offset);
+        for (int offset = -4; offset <= 4; offset += 4) {
+            g.drawLine(cx - 5, cy + offset, cx + 5, cy + offset);
         }
 
         FontMetrics bold = g.getFontMetrics(getFont());
         java.awt.Font plainFont = UIUtils.font(12, java.awt.Font.PLAIN);
         FontMetrics plain = g.getFontMetrics(plainFont);
         int baseline = (h - bold.getHeight()) / 2 + bold.getAscent();
-        int right = handleX - 10;
+        int right = handleX - 12;
 
         String credits = course.creditHours() + " CH";
-        int creditsWidth = plain.stringWidth(credits);
+        java.awt.Font monoFont = UIUtils.mono(12);
+        int creditsWidth = g.getFontMetrics(monoFont).stringWidth(credits);
         int textSpace = right - PADDING_X - creditsWidth - 26;
         int nameWidth = bold.stringWidth(course.title());
         int teacherFull = plain.stringWidth(teacher);
@@ -211,8 +210,9 @@ public final class CourseCard extends JComponent {
         g.setFont(plainFont);
         g.setColor(UIUtils.MUTED);
         g.drawString(teacherText, right - teacherWidth, baseline);
-        int creditsX = right - teacherWidth - 14 - creditsWidth;
-        g.setColor(selected ? UIUtils.ACCENT : UIUtils.MUTED);
+        int creditsX = right - teacherWidth - 12 - creditsWidth;
+        g.setFont(monoFont);
+        g.setColor(selected ? UIUtils.TEXT : UIUtils.MUTED);
         g.drawString(credits, creditsX, baseline);
 
         g.setFont(getFont());

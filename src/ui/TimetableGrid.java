@@ -67,7 +67,7 @@ public final class TimetableGrid extends JComponent {
     private TimetableItem draggedItem;
     private TimetableItem pressedItem;
     private Point pressPoint;
-    private String emptyMessage = "Select courses on the left to build your timetable.";
+    private String emptyMessage = "Select courses on the left to build your timetable";
 
     public interface DropHandler {
         boolean drop(DragPayload payload, TimetableSlot slotAtDropPoint);
@@ -362,7 +362,7 @@ public final class TimetableGrid extends JComponent {
             Rectangle rect = slotRect(slot);
             if (rect != null) {
                 g.setColor(UIUtils.alpha(UIUtils.OFFERED, 45));
-                g.fillRoundRect(rect.x + 2, rect.y + 3, rect.width - 4, rect.height - 6, 10, 10);
+                g.fillRoundRect(rect.x + 2, rect.y + 3, rect.width - 4, rect.height - 6, 8, 8);
             }
         }
 
@@ -385,7 +385,7 @@ public final class TimetableGrid extends JComponent {
             g.setColor(hovered ? UIUtils.TEXT : UIUtils.OFFERED);
             g.setStroke(hovered ? strokes.solid : strokes.dash);
             g.drawRoundRect(rect.x + 2, rect.y + 3, rect.width - 5, rect.height - 7, 10, 10);
-            g.setFont(UIUtils.font(10, Font.BOLD));
+            g.setFont(UIUtils.mono(10));
             g.setColor(UIUtils.alpha(UIUtils.TEXT, hovered ? 255 : 200));
             String label = UIUtils.sessionLabel(slot.sessionType()) + " · "
                     + UIUtils.timeRange(slot.startTime(), slot.endTime());
@@ -413,14 +413,14 @@ public final class TimetableGrid extends JComponent {
                 g.setColor(UIUtils.blend(UIUtils.SURFACE_LIGHT, UIUtils.SURFACE, 0.25));
                 g.fillRect(LEFT, y, getWidth() - LEFT - RIGHT_PAD, h);
             }
-            g.setFont(UIUtils.font(13, Font.BOLD));
+            g.setFont(UIUtils.font(13, Font.PLAIN));
             g.setColor(UIUtils.TEXT);
             FontMetrics metrics = g.getFontMetrics();
             g.drawString(UIUtils.titleCase(TeachingDay.day(day)), 14,
                     y + (h - metrics.getHeight()) / 2 + metrics.getAscent());
         }
 
-        g.setFont(UIUtils.font(11, Font.BOLD));
+        g.setFont(UIUtils.mono(11));
         FontMetrics metrics = g.getFontMetrics();
         int bottom = (int) Math.round(TOP + DAYS * rowH);
         for (int slot = 0; slot <= columns; slot++) {
@@ -452,13 +452,13 @@ public final class TimetableGrid extends JComponent {
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
         }
         g.setColor(color);
-        g.fillRoundRect(rect.x, rect.y, rect.width, rect.height, 10, 10);
-        g.setColor(UIUtils.blend(Color.BLACK, color, 0.25));
-        g.fillRoundRect(rect.x, rect.y, 4, rect.height, 4, 4);
+        g.fillRoundRect(rect.x, rect.y, rect.width, rect.height, 8, 8);
+        g.setColor(UIUtils.blend(Color.WHITE, color, 0.3));
+        g.fillRoundRect(rect.x, rect.y + 4, 3, rect.height - 8, 3, 3);
         if (clash) {
-            g.setColor(new Color(254, 202, 202));
-            g.setStroke(new BasicStroke(2f));
-            g.drawRoundRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2, 10, 10);
+            g.setColor(UIUtils.ERROR_TEXT);
+            g.setStroke(new BasicStroke(1.5f));
+            g.drawRoundRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2, 8, 8);
         }
 
         Shape clip = g.getClip();
@@ -469,13 +469,13 @@ public final class TimetableGrid extends JComponent {
                 title,
                 slot.teacherName(),
                 slot.sectionName() + " · " + UIUtils.timeRange(slot.startTime(), slot.endTime()),
-                clash ? "CLASH" : null
+                clash ? "Clash" : null
         };
         Font[] fonts = {
                 UIUtils.font(12, Font.BOLD),
                 UIUtils.font(11, Font.PLAIN),
-                UIUtils.font(10, Font.PLAIN),
-                UIUtils.font(10, Font.BOLD)
+                UIUtils.mono(11),
+                UIUtils.font(11, Font.BOLD)
         };
         int y = rect.y + 4;
         for (int i = 0; i < lines.length; i++) {

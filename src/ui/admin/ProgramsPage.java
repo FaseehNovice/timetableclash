@@ -211,8 +211,7 @@ public final class ProgramsPage extends AdminPage {
                 programFilter.setSelectedItem(chosen == null ? ALL : chosen);
                 updatingFilter = false;
                 applyFilter();
-                setSubtitle(programRows.size() + " program(s)  ·  " + intakeModel.getRowCount()
-                        + " intake(s)");
+                setSubtitle(UIUtils.count(programRows.size(), "program") + "  ·  " + UIUtils.count(intakeModel.getRowCount(), "intake"));
                 updateGuarded();
             }
         });
@@ -286,7 +285,7 @@ public final class ProgramsPage extends AdminPage {
         }
         if (row.intakeCount() > 0) {
             AdminDialogs.message(context.window(), "Program in use", row.program().name()
-                    + " still has " + row.intakeCount() + " intake(s). Delete or move those "
+                    + " still has " + UIUtils.count(row.intakeCount(), "intake") + ". Delete or move those "
                     + "intakes first.", true);
             return;
         }
